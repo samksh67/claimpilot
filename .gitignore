@@ -1,0 +1,40 @@
+# Secrets
+.env
+.env.local
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.python-version
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Local data stores (regenerable)
+data/chroma/
+data/claimpilot.db
+data/claimpilot.db-journal
+logs/
+
+# Damage photos are downloaded locally, not committed
+data/photos/*
+!data/photos/.gitkeep
+
+# Eval + trace output
+evals/results/
+traces/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

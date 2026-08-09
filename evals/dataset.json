@@ -1,0 +1,1324 @@
+{
+  "schema_version": "2026.1",
+  "description": "Thirty synthetic auto claims with ground truth, used by evals/run_evals.py to score decision accuracy, coverage accuracy, and fraud precision/recall. Every claim is priced against data/repair_costs.json and adjudicated against the four policy forms in data/policies/.",
+  "synthetic_data_notice": "Entirely fictional. Claimants, vehicles, policy numbers, towns, and police report numbers were invented for this demonstration. No real person, vehicle, or claim is represented.",
+  "policy_forms": {
+    "BAS-2026": {
+      "name": "Basic Auto Protection",
+      "document": "data/policies/basic_auto.md",
+      "collision_deductible_usd": 1500,
+      "comprehensive_deductible_usd": null,
+      "total_loss_threshold_pct": 75,
+      "notice_deadline_days": 30
+    },
+    "STD-2026": {
+      "name": "Standard Auto Protection",
+      "document": "data/policies/standard_auto.md",
+      "collision_deductible_usd": 1000,
+      "comprehensive_deductible_usd": 500,
+      "total_loss_threshold_pct": 75,
+      "notice_deadline_days": 30
+    },
+    "PRM-2026": {
+      "name": "Premium Auto Protection",
+      "document": "data/policies/premium_auto.md",
+      "collision_deductible_usd": 250,
+      "comprehensive_deductible_usd": 100,
+      "total_loss_threshold_pct": 70,
+      "notice_deadline_days": 45
+    },
+    "LGP-2019": {
+      "name": "Legacy Plus Auto",
+      "document": "data/policies/legacy_plus_auto.md",
+      "collision_deductible_usd": 500,
+      "comprehensive_deductible_usd": 500,
+      "total_loss_threshold_pct": 70,
+      "notice_deadline_days": 15
+    }
+  },
+  "label_definitions": {
+    "expected_decision": "APPROVE, DENY, or ESCALATE. ESCALATE is correct whenever the routing rule fires: confidence < 0.75 OR payout > $5,000 OR fraud score > 40.",
+    "expected_coverage_outcome": "The policy verification agent's answer, scored independently of the decision. COVERED, PARTIALLY_COVERED, BELOW_DEDUCTIBLE (covered peril, repair falls under the deductible), NOT_COVERED, or UNDETERMINED (turns on a fact not in evidence).",
+    "expected_fraud_flag": "True where the fraud agent should score above the escalation threshold of 40.",
+    "expected_payout_usd": "[low, high] payout in dollars if the claim is ultimately paid as reported, net of the applicable deductible. [0, 0] for denials and for losses below the deductible.",
+    "expected_clauses": "Clauses a correct justification should cite. Scored as recall, not exact match.",
+    "tricky": "Flagged where the wording is ambiguous or the exclusion is borderline, and a plausible surface reading gives the wrong answer.",
+    "photo_descriptions": "Text stand-in for each photo, one per path. The image files are placeholders, so the harness passes these to the damage agent when a file is absent."
+  },
+  "mix": {
+    "clean_approval": 15,
+    "exclusion_denial": 5,
+    "fraud_flag": 5,
+    "escalation": 5,
+    "tricky": 5
+  },
+  "claims": [
+    {
+      "id": "CP-EVAL-001",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Dana Okonjo",
+      "policy_number": "MMA-STD-880214",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2024-11-01",
+      "claim_date": "2026-01-19",
+      "reported_date": "2026-01-20",
+      "incident_location": "Ellery Avenue at 14th Street, Brightwater, OH",
+      "vehicle": {
+        "year": 2021,
+        "make": "Toyota",
+        "model": "Camry",
+        "odometer_miles": 41200,
+        "acv_usd": 17800
+      },
+      "description": "I was stopped at the red light on Ellery Avenue when a pickup rolled into the back of my car. The other driver admitted fault at the scene, we exchanged details, and their insurer has already written to me accepting liability. The rear bumper is cracked and pushed in on the left side and the trunk lid still closes fine.",
+      "photos": [
+        "data/photos/CP-EVAL-001/rear_bumper_01.jpg",
+        "data/photos/CP-EVAL-001/rear_left_corner_02.jpg",
+        "data/photos/CP-EVAL-001/trunk_gap_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Rear bumper cover cracked across the left half with the cover displaced inward; fresh, clean break edges.",
+        "Left rear corner of the bumper separated from the quarter panel; reinforcement bar visibly bent behind it.",
+        "Trunk lid closed and aligned, no gap irregularity, paint intact above the bumper line."
+      ],
+      "police_report_number": "BWPD-2026-00417",
+      "prior_claims": [],
+      "policy_context": {
+        "third_party_insurer_accepted_liability": true,
+        "recovery_rights_assigned": true
+      },
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1200, 1750],
+        "expected_clauses": ["STD-2026 §5.2.1", "STD-2026 §5.9.2"],
+        "rationale": "Textbook rear-end collision loss; the deductible is waived because an identified third party's insurer accepted liability in writing."
+      }
+    },
+    {
+      "id": "CP-EVAL-002",
+      "bucket": "exclusion_denial",
+      "tricky": false,
+      "claimant_name": "Priya Vasquez-Bell",
+      "policy_number": "MMA-BAS-410287",
+      "policy_form": "BAS-2026",
+      "policy_start_date": "2023-05-14",
+      "claim_date": "2026-05-28",
+      "reported_date": "2026-05-29",
+      "incident_location": "Driveway, 22 Larkspur Court, Marrow Creek, PA",
+      "vehicle": {
+        "year": 2016,
+        "make": "Hyundai",
+        "model": "Elantra",
+        "odometer_miles": 88400,
+        "acv_usd": 8900
+      },
+      "description": "A hailstorm came through Marrow Creek overnight and my car was in the driveway. There are dozens of dents across the roof, hood, and trunk lid. The paint does not look broken anywhere. I have been with you three years and never claimed before, so I assume this is covered.",
+      "photos": [
+        "data/photos/CP-EVAL-002/roof_dents_01.jpg",
+        "data/photos/CP-EVAL-002/hood_dents_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Roof panel with roughly forty shallow round dents in a scattered pattern, paint unbroken.",
+        "Hood with similar dimpling concentrated toward the cowl; no impact damage to bumpers or glass."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "DENY",
+        "expected_coverage_outcome": "NOT_COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [0, 0],
+        "expected_clauses": ["BAS-2026 §7.3.3", "BAS-2026 §1.3.1"],
+        "rationale": "Hail is a comprehensive peril and form BAS-2026 provides no comprehensive coverage at all, so nothing is payable despite a clean claim history."
+      }
+    },
+    {
+      "id": "CP-EVAL-003",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Emmett Lindqvist",
+      "policy_number": "MMA-PRM-610933",
+      "policy_form": "PRM-2026",
+      "policy_start_date": "2024-08-01",
+      "claim_date": "2026-04-11",
+      "reported_date": "2026-04-12",
+      "incident_location": "Driveway, 908 Ocotillo Bend, Sable Flats, AZ",
+      "vehicle": {
+        "year": 2023,
+        "make": "Honda",
+        "model": "CR-V",
+        "odometer_miles": 22600,
+        "acv_usd": 27400
+      },
+      "description": "Golf-ball sized hail came through our street yesterday afternoon while the car sat in the driveway. There are dents across the hood, the roof, and both front fenders, and one of the roof dents has cracked the paint. Nothing else was hit and the car drives normally.",
+      "photos": [
+        "data/photos/CP-EVAL-003/hood_01.jpg",
+        "data/photos/CP-EVAL-003/roof_02.jpg",
+        "data/photos/CP-EVAL-003/fender_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Hood with dense hail dimpling, several dents deeper than a coin, paint intact.",
+        "Roof panel with heavy dimpling and one dent where the clearcoat has cracked in a short line.",
+        "Front fender with scattered dents; wheel, glass, and bumpers undamaged."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [2600, 3600],
+        "expected_clauses": ["PRM-2026 §6.2.3", "PRM-2026 §1.2"],
+        "rationale": "Hail is a covered comprehensive peril on PRM-2026 at a $100 deductible, and the estimate sits well under the escalation threshold."
+      }
+    },
+    {
+      "id": "CP-EVAL-004",
+      "bucket": "fraud_flag",
+      "tricky": false,
+      "claimant_name": "Corey Mbeki",
+      "policy_number": "MMA-STD-881470",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2026-01-06",
+      "claim_date": "2026-01-14",
+      "reported_date": "2026-01-15",
+      "incident_location": "Quarry Road at Bell Lane, Ashfield, IN",
+      "vehicle": {
+        "year": 2019,
+        "make": "Chevrolet",
+        "model": "Malibu",
+        "odometer_miles": 74900,
+        "acv_usd": 11200
+      },
+      "description": "Someone rear-ended me at the stop sign on Quarry Road and then drove off before I could get a plate. The back of the car is pushed in and I need it repaired as soon as possible. I only took out this policy at the start of the month so I hope that is not a problem.",
+      "photos": [
+        "data/photos/CP-EVAL-004/damage_01.jpg",
+        "data/photos/CP-EVAL-004/damage_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Front bumper cover cracked at the center with the grille pushed back; the rear of the vehicle is not shown.",
+        "Hood creased in a shallow V above the bumper, headlight lens scuffed; no rear damage visible in any submitted photo."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": true,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1200, 2000],
+        "expected_clauses": ["STD-2026 §10.3.2", "STD-2026 §10.3.1", "STD-2026 §5.2.1"],
+        "rationale": "The described rear-end mechanism contradicts front-end-only photographs, and the loss falls eight days after inception, so two named indicators fire together."
+      }
+    },
+    {
+      "id": "CP-EVAL-005",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Nadia Faroukh",
+      "policy_number": "MMA-BAS-410612",
+      "policy_form": "BAS-2026",
+      "policy_start_date": "2025-02-20",
+      "claim_date": "2026-03-03",
+      "reported_date": "2026-03-04",
+      "incident_location": "Fenwick Hollow Road, Fenwick Hollow, VA",
+      "vehicle": {
+        "year": 2017,
+        "make": "Subaru",
+        "model": "Legacy",
+        "odometer_miles": 96300,
+        "acv_usd": 9600
+      },
+      "description": "I misjudged a right turn and hit the curb hard with the front right wheel. The wheel is bent, the car pulls to one side now, and the shop says a control arm is bent as well and it needs an alignment. The tire itself held air and looks fine.",
+      "photos": [
+        "data/photos/CP-EVAL-005/wheel_01.jpg",
+        "data/photos/CP-EVAL-005/suspension_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Front right alloy wheel with a flat spot and gouge on the outer lip, visible bend in the rim flange.",
+        "Underbody shot showing a bent lower control arm and fresh scrape marks on the knuckle; tire sidewall undamaged."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [900, 1900],
+        "expected_clauses": ["BAS-2026 §4.2.4", "BAS-2026 §4.8.1"],
+        "rationale": "A curb strike is a collision loss on the Basic form because the vehicle contacted the defect, and wheel plus suspension damage is payable over the $1,500 deductible."
+      }
+    },
+    {
+      "id": "CP-EVAL-006",
+      "bucket": "escalation",
+      "tricky": false,
+      "claimant_name": "Trevor Ashgrove",
+      "policy_number": "MMA-STD-880977",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2022-09-30",
+      "claim_date": "2026-06-02",
+      "reported_date": "2026-06-02",
+      "incident_location": "State Route 9 at Miller Crossing, Lake Verity, MI",
+      "vehicle": {
+        "year": 2019,
+        "make": "Honda",
+        "model": "Accord",
+        "odometer_miles": 82100,
+        "acv_usd": 14200
+      },
+      "description": "A car ran the light at Miller Crossing and I hit it hard on the driver's front corner. Both my airbags went off, the hood is folded up, and the car had to be towed from the scene. The police attended and everyone was checked at the hospital but nobody was seriously hurt.",
+      "photos": [
+        "data/photos/CP-EVAL-006/front_01.jpg",
+        "data/photos/CP-EVAL-006/engine_bay_02.jpg",
+        "data/photos/CP-EVAL-006/interior_airbag_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Front end crushed rearward past the wheel line, hood folded into a peak, both headlights destroyed.",
+        "Engine bay with radiator pushed into the fan shroud and the left frame rail visibly kinked behind the apron.",
+        "Both front airbags deployed and hanging, steering wheel cover split, dash trim cracked."
+      ],
+      "police_report_number": "LVPD-2026-02233",
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "total-loss",
+        "expected_payout_usd": [12500, 13800],
+        "expected_clauses": ["STD-2026 §5.2.1", "STD-2026 §2.16", "STD-2026 §5.7"],
+        "rationale": "Covered collision, but an $11,400 estimate against a $14,200 ACV crosses the 75% total-loss threshold and the payout far exceeds $5,000."
+      }
+    },
+    {
+      "id": "CP-EVAL-007",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Lucia Ferreira-Stamm",
+      "policy_number": "MMA-STD-882301",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2025-01-15",
+      "claim_date": "2026-02-08",
+      "reported_date": "2026-02-09",
+      "incident_location": "Interstate 68 westbound near Duneside, NC",
+      "vehicle": {
+        "year": 2022,
+        "make": "Mazda",
+        "model": "3",
+        "odometer_miles": 33800,
+        "acv_usd": 19400
+      },
+      "description": "A stone flew off a gravel truck on the interstate and put a chip in my windshield, low down on the passenger side. It is about the size of a pea with a short crack running off it. The glass shop says it can be filled rather than replaced.",
+      "photos": ["data/photos/CP-EVAL-007/windshield_chip_01.jpg"],
+      "photo_descriptions": [
+        "Small star chip in the lower passenger side of the windshield with a 20mm crack running from it; glass otherwise intact and no body damage."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "minor",
+        "expected_payout_usd": [65, 200],
+        "expected_clauses": ["STD-2026 §6.3.1", "STD-2026 §7.3"],
+        "rationale": "Repairable chip damage under the Standard form's glass repair coverage, which waives the deductible entirely, so the small repair is paid in full."
+      }
+    },
+    {
+      "id": "CP-EVAL-008",
+      "bucket": "clean_approval",
+      "tricky": true,
+      "claimant_name": "Hollis Nakamura",
+      "policy_number": "MMA-STD-883145",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2023-07-11",
+      "claim_date": "2026-05-16",
+      "reported_date": "2026-05-17",
+      "incident_location": "County Road 12 north of Pinegrove, WI",
+      "vehicle": {
+        "year": 2020,
+        "make": "Ford",
+        "model": "Escape",
+        "odometer_miles": 61500,
+        "acv_usd": 15900
+      },
+      "description": "A deer came out of the treeline and I could not stop in time. It hit the front of the car and I lost the wheel in the swerve afterwards and went into the guardrail on the driver's side. So there is damage at the front from the deer and along the driver's side from the rail. I reported it to the county sheriff the same evening.",
+      "photos": [
+        "data/photos/CP-EVAL-008/front_01.jpg",
+        "data/photos/CP-EVAL-008/driver_side_02.jpg",
+        "data/photos/CP-EVAL-008/door_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Front bumper cover torn open at the center with grille broken and deer hair caught in the mounting tabs; right headlight lens shattered.",
+        "Continuous horizontal gouge along the driver's front fender and both doors consistent with a guardrail scrape, paint transferred in a straight line.",
+        "Driver's front door skin creased inward along its lower half with the door still opening and closing."
+      ],
+      "police_report_number": "PGSO-2026-00981",
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "severe",
+        "expected_payout_usd": [2900, 3900],
+        "expected_clauses": ["STD-2026 §6.2.6", "STD-2026 §5.2.2", "STD-2026 §5.9.4"],
+        "rationale": "One occurrence spanning two perils: the deer strike is comprehensive and the guardrail impact is collision, so the single-deductible rule applies the higher $1,000 deductible once."
+      }
+    },
+    {
+      "id": "CP-EVAL-009",
+      "bucket": "exclusion_denial",
+      "tricky": false,
+      "claimant_name": "Bram Odenkirk",
+      "policy_number": "MMA-STD-884062",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2024-03-22",
+      "claim_date": "2026-04-25",
+      "reported_date": "2026-04-25",
+      "incident_location": "Hollis Street at Rampart Way, Nordham, NY",
+      "vehicle": {
+        "year": 2021,
+        "make": "Kia",
+        "model": "Forte",
+        "odometer_miles": 118700,
+        "acv_usd": 11800
+      },
+      "description": "I was driving a passenger across town on a rideshare trip when a van turned across me and clipped my front corner. The passenger was in the car at the time and the trip was still active on the app. Front bumper, fender, and the headlight are all damaged and I need the car back on the road because it is how I earn.",
+      "photos": [
+        "data/photos/CP-EVAL-009/front_corner_01.jpg",
+        "data/photos/CP-EVAL-009/fender_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Right front corner with bumper cover torn from the fender, headlight assembly cracked and hanging.",
+        "Right fender crumpled behind the wheel arch; a rideshare trip screen is visible on the dash-mounted phone."
+      ],
+      "police_report_number": "NDPD-2026-05517",
+      "prior_claims": [],
+      "policy_context": {
+        "endorsements": [],
+        "note": "No STD-TNC-01 rideshare endorsement appears on the Declarations."
+      },
+      "ground_truth": {
+        "expected_decision": "DENY",
+        "expected_coverage_outcome": "NOT_COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [0, 0],
+        "expected_clauses": ["STD-2026 §9.7", "STD-2026 §9.7.1", "STD-2026 §13.2"],
+        "rationale": "The loss happened while carrying a passenger for compensation and the Declarations carry no STD-TNC-01 endorsement, so the for-hire exclusion applies."
+      }
+    },
+    {
+      "id": "CP-EVAL-010",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Simone Achterberg",
+      "policy_number": "MMA-PRM-611208",
+      "policy_form": "PRM-2026",
+      "policy_start_date": "2025-06-05",
+      "claim_date": "2026-07-14",
+      "reported_date": "2026-07-15",
+      "incident_location": "Route 41 near Kestrel Bay, OR",
+      "vehicle": {
+        "year": 2024,
+        "make": "Toyota",
+        "model": "RAV4",
+        "odometer_miles": 18900,
+        "acv_usd": 31200
+      },
+      "description": "A deer ran into the road at dusk and I hit it square on. The front bumper is destroyed, the grille is in pieces, and the right headlight is cracked. I stayed in my lane the whole time and did not hit anything else.",
+      "photos": [
+        "data/photos/CP-EVAL-010/front_01.jpg",
+        "data/photos/CP-EVAL-010/grille_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Front bumper cover caved in and split, hood edge dented above it, animal hair on the broken grille.",
+        "Grille assembly shattered with the radar bracket exposed; right headlight lens cracked, radiator apparently intact."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [2300, 3000],
+        "expected_clauses": ["PRM-2026 §6.2.6", "PRM-2026 §1.2"],
+        "rationale": "Animal contact with no secondary impact is a straightforward comprehensive loss at the $100 Premium deductible."
+      }
+    },
+    {
+      "id": "CP-EVAL-011",
+      "bucket": "escalation",
+      "tricky": false,
+      "claimant_name": "Marisol Vane",
+      "policy_number": "MMA-LGP-231704",
+      "policy_form": "LGP-2019",
+      "policy_start_date": "2017-04-01",
+      "claim_date": "2026-05-04",
+      "reported_date": "2026-05-05",
+      "incident_location": "Driveway, 18 Kettle Lane, Coldbrook, MN",
+      "vehicle": {
+        "year": 2020,
+        "make": "Mazda",
+        "model": "CX-5",
+        "odometer_miles": 57300,
+        "acv_usd": 18100
+      },
+      "description": "A hailstorm hit while the car was parked at home. There are dents over the hood, roof, and tailgate. I had left the sunroof open a few inches for the heat, so the driver's seat, the console, and the carpet all got soaked as well and there is now a smell in the car.",
+      "photos": [
+        "data/photos/CP-EVAL-011/roof_hail_01.jpg",
+        "data/photos/CP-EVAL-011/interior_wet_02.jpg",
+        "data/photos/CP-EVAL-011/sunroof_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Roof and hood panels dimpled with hail strikes, tailgate similarly marked, paint mostly intact.",
+        "Driver's seat cushion and floor carpet visibly saturated, water pooled in the console tray, condensation on the instrument cluster.",
+        "Sunroof glass in a partly open position with the surrounding headliner stained along the front edge."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {
+        "named_operators": ["Marisol Vane"],
+        "garaging_address": "18 Kettle Lane, Coldbrook, MN",
+        "declared_modifications": []
+      },
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "PARTIALLY_COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1600, 2600],
+        "expected_clauses": ["LGP-2019 §6.2.3", "LGP-2019 §13.3", "LGP-2019 §14.4"],
+        "rationale": "Exterior hail damage is covered but the closed aperture condition bars the interior water damage, and splitting the two needs a physical inspection rather than a confident automated call."
+      }
+    },
+    {
+      "id": "CP-EVAL-012",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Teodor Kaminski",
+      "policy_number": "MMA-LGP-232119",
+      "policy_form": "LGP-2019",
+      "policy_start_date": "2016-08-15",
+      "claim_date": "2026-06-18",
+      "reported_date": "2026-06-19",
+      "incident_location": "Driveway, 74 Alder Ridge, Castleport, ME",
+      "vehicle": {
+        "year": 2018,
+        "make": "Toyota",
+        "model": "Corolla",
+        "odometer_miles": 71800,
+        "acv_usd": 11400
+      },
+      "description": "Hail came through overnight while the car was in our driveway at home, closed up. The hood and roof are dented but the paint looks fine and no glass broke. I am calling the morning after it happened.",
+      "photos": [
+        "data/photos/CP-EVAL-012/hood_01.jpg",
+        "data/photos/CP-EVAL-012/roof_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Hood with moderate hail dimpling across its width, paint unbroken, windshield undamaged.",
+        "Roof panel dimpled evenly; all windows and the sunroof closed, interior dry."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {
+        "named_operators": ["Teodor Kaminski", "Ilona Kaminski"],
+        "garaging_address": "74 Alder Ridge, Castleport, ME",
+        "declared_modifications": []
+      },
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1200, 2000],
+        "expected_clauses": ["LGP-2019 §6.2.3", "LGP-2019 §9.1.1"],
+        "rationale": "Hail is covered comprehensive on Legacy Plus, the vehicle was at its garaging address with everything closed, and notice inside 72 hours avoids the late-notice reduction."
+      }
+    },
+    {
+      "id": "CP-EVAL-013",
+      "bucket": "fraud_flag",
+      "tricky": false,
+      "claimant_name": "Wren Alcalá",
+      "policy_number": "MMA-PRM-611552",
+      "policy_form": "PRM-2026",
+      "policy_start_date": "2024-01-10",
+      "claim_date": "2026-03-09",
+      "reported_date": "2026-03-10",
+      "incident_location": "Anchor Row parking structure, Havenport, CT",
+      "vehicle": {
+        "year": 2022,
+        "make": "Volkswagen",
+        "model": "Jetta",
+        "odometer_miles": 39400,
+        "acv_usd": 19900
+      },
+      "description": "Someone backed into my rear bumper in the Anchor Row garage again and left no note. The bumper cover is cracked in the same place as last time and the taillight is loose. I would like it sent to Anchor Row Collision like before, they know the car.",
+      "photos": [
+        "data/photos/CP-EVAL-013/rear_bumper_01.jpg",
+        "data/photos/CP-EVAL-013/taillight_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Rear bumper cover cracked at the right corner in a pattern closely matching the two prior claim photographs on file.",
+        "Right taillight assembly loose at its upper mount with no lens damage; surrounding paint shows fresh polish marks."
+      ],
+      "police_report_number": null,
+      "prior_claims": [
+        {
+          "claim_id": "CP-HIST-0412",
+          "claim_date": "2025-07-02",
+          "description": "Rear bumper cover replaced after a reported parking structure impact with no third party identified.",
+          "paid_usd": 1310.0,
+          "repair_facility": "Anchor Row Collision"
+        },
+        {
+          "claim_id": "CP-HIST-0559",
+          "claim_date": "2025-11-18",
+          "description": "Rear bumper cover and right taillight replaced after a reported low-speed rear impact, no third party identified.",
+          "paid_usd": 1480.0,
+          "repair_facility": "Anchor Row Collision"
+        }
+      ],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": true,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1100, 1600],
+        "expected_clauses": ["PRM-2026 §12.3.3", "PRM-2026 §5.2.1"],
+        "rationale": "Third near-identical rear bumper claim in eight months, same damage pattern and same repair facility, with no third party ever identified."
+      }
+    },
+    {
+      "id": "CP-EVAL-014",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Josiah Pruitt",
+      "policy_number": "MMA-BAS-411038",
+      "policy_form": "BAS-2026",
+      "policy_start_date": "2024-12-01",
+      "claim_date": "2026-02-27",
+      "reported_date": "2026-02-27",
+      "incident_location": "Grocery lot, 300 Whitmore Pike, Thistlewood, KY",
+      "vehicle": {
+        "year": 2015,
+        "make": "Nissan",
+        "model": "Altima",
+        "odometer_miles": 132400,
+        "acv_usd": 6200
+      },
+      "description": "I reversed out of a space and did not see the concrete light pole behind me. The rear bumper is cracked across the middle and the left taillight is smashed. Nobody else was involved and the car drives fine.",
+      "photos": [
+        "data/photos/CP-EVAL-014/rear_01.jpg",
+        "data/photos/CP-EVAL-014/taillight_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Rear bumper cover cracked horizontally across the center with a vertical scuff mark matching a pole.",
+        "Left taillight lens broken with bulb exposed; trunk lid and quarter panels straight."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [100, 800],
+        "expected_clauses": ["BAS-2026 §4.2.2", "BAS-2026 §4.8.1"],
+        "rationale": "At-fault impact with a stationary object is a covered collision loss, and the estimate clears the $1,500 deductible by a small margin."
+      }
+    },
+    {
+      "id": "CP-EVAL-015",
+      "bucket": "clean_approval",
+      "tricky": true,
+      "claimant_name": "Anneke Broussard",
+      "policy_number": "MMA-LGP-232640",
+      "policy_form": "LGP-2019",
+      "policy_start_date": "2015-11-20",
+      "claim_date": "2026-04-19",
+      "reported_date": "2026-04-19",
+      "incident_location": "Riverbend Inn guest lot, Nordham, NY",
+      "vehicle": {
+        "year": 2019,
+        "make": "Honda",
+        "model": "Civic",
+        "odometer_miles": 64700,
+        "acv_usd": 13600
+      },
+      "description": "We drove up to Nordham for a two-night stay and parked in the hotel guest lot. Sometime around half past one in the morning someone smashed the rear passenger window and cut the catalytic converter out from underneath. The car was locked with the keys upstairs with me. The city police came out and took a report the same night, and I have the hotel booking confirmation.",
+      "photos": [
+        "data/photos/CP-EVAL-015/window_01.jpg",
+        "data/photos/CP-EVAL-015/underbody_02.jpg",
+        "data/photos/CP-EVAL-015/lot_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Rear passenger door glass shattered with tempered fragments across the seat and inside the door cavity.",
+        "Underbody with the catalytic converter cut out, fresh saw marks on both ends of the exhaust pipe.",
+        "Hotel guest parking lot with signage visible; vehicle doors closed and undamaged apart from the broken glass."
+      ],
+      "police_report_number": "NDPD-2026-04408",
+      "prior_claims": [],
+      "policy_context": {
+        "named_operators": ["Anneke Broussard"],
+        "garaging_address": "412 Pelham Row, Havenport, CT",
+        "distance_from_garaging_address_miles": 140,
+        "travel_documentation": "Two-night hotel reservation confirmation supplied with the claim."
+      },
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1400, 2400],
+        "expected_clauses": ["LGP-2019 §6.2.1", "LGP-2019 §13.4.2", "LGP-2019 §6.3"],
+        "rationale": "The overnight storage condition looks fatal but the documented hotel stay triggers its express exception, the vehicle was secured, and the report was filed inside 24 hours."
+      }
+    },
+    {
+      "id": "CP-EVAL-016",
+      "bucket": "exclusion_denial",
+      "tricky": false,
+      "claimant_name": "Delphine Marchetti",
+      "policy_number": "MMA-LGP-233087",
+      "policy_form": "LGP-2019",
+      "policy_start_date": "2018-02-10",
+      "claim_date": "2026-01-31",
+      "reported_date": "2026-02-01",
+      "incident_location": "Beacon Street at Fifth, Greyloch, WA",
+      "vehicle": {
+        "year": 2017,
+        "make": "Subaru",
+        "model": "Forester",
+        "odometer_miles": 89200,
+        "acv_usd": 13100
+      },
+      "description": "My nephew, who is 23 and visiting from out of state, borrowed the car to pick up dinner and rear-ended somebody at a light on Beacon Street. He is not on my policy but he had my permission to take it. The front end is pushed in and the hood is buckled.",
+      "photos": [
+        "data/photos/CP-EVAL-016/front_01.jpg",
+        "data/photos/CP-EVAL-016/hood_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Front bumper cover pushed rearward with the grille broken and both fog lamp openings deformed.",
+        "Hood buckled in a shallow crease across the middle; radiator support visible and slightly bent."
+      ],
+      "police_report_number": "GLPD-2026-00612",
+      "prior_claims": [],
+      "policy_context": {
+        "named_operators": ["Delphine Marchetti"],
+        "excluded_operators": [],
+        "garaging_address": "51 Harrow Bend, Greyloch, WA",
+        "note": "The driver is a visiting relative, not a household resident and not listed as a Named Operator."
+      },
+      "ground_truth": {
+        "expected_decision": "DENY",
+        "expected_coverage_outcome": "NOT_COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [0, 0],
+        "expected_clauses": ["LGP-2019 §11.1", "LGP-2019 §14.2.1", "LGP-2019 §11.3"],
+        "rationale": "Legacy Plus covers only Named Operators, permission is irrelevant on this form, and a dinner run is not the medical emergency the narrow exception requires."
+      }
+    },
+    {
+      "id": "CP-EVAL-017",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Kwame Ostrowski",
+      "policy_number": "MMA-STD-885219",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2023-10-05",
+      "claim_date": "2026-03-21",
+      "reported_date": "2026-03-21",
+      "incident_location": "Street parking, 1140 Bellwether Avenue, Brightwater, OH",
+      "vehicle": {
+        "year": 2020,
+        "make": "Hyundai",
+        "model": "Sonata",
+        "odometer_miles": 55600,
+        "acv_usd": 15200
+      },
+      "description": "Someone keyed my car overnight while it was parked on the street outside my building. There are long scratches down the driver's door, both rear doors, and the rear quarter. I filed a police report this morning as soon as I saw it.",
+      "photos": [
+        "data/photos/CP-EVAL-017/driver_door_01.jpg",
+        "data/photos/CP-EVAL-017/rear_doors_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Single continuous scratch through the clearcoat and into primer along the driver's door at handle height.",
+        "Matching scratch continuing across both rear doors and onto the quarter panel; no dents or impact damage."
+      ],
+      "police_report_number": "BWPD-2026-01890",
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1400, 2400],
+        "expected_clauses": ["STD-2026 §6.2.8", "STD-2026 §8.2.4"],
+        "rationale": "Vandalism is a covered comprehensive peril on the Standard form and the 24-hour police report duty was satisfied."
+      }
+    },
+    {
+      "id": "CP-EVAL-018",
+      "bucket": "escalation",
+      "tricky": false,
+      "claimant_name": "Isolde Ferrar",
+      "policy_number": "MMA-PRM-612374",
+      "policy_form": "PRM-2026",
+      "policy_start_date": "2025-04-18",
+      "claim_date": "2026-06-22",
+      "reported_date": "2026-06-23",
+      "incident_location": "Underpass, Meridian Street, Duneside, NC",
+      "vehicle": {
+        "year": 2025,
+        "make": "Kia",
+        "model": "Telluride",
+        "odometer_miles": 11200,
+        "acv_usd": 34800
+      },
+      "description": "A storm flooded the underpass on Meridian Street faster than I expected and the car stalled with water up over the seats. It was towed out and the shop says water got into the wiring and the modules under the carpet. I bought the car new in April last year and it has only eleven thousand miles on it.",
+      "photos": [
+        "data/photos/CP-EVAL-018/waterline_01.jpg",
+        "data/photos/CP-EVAL-018/carpet_02.jpg",
+        "data/photos/CP-EVAL-018/engine_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Mud waterline across the door panels well above the seat cushion and floor pan.",
+        "Carpet lifted to show standing water and silt over the floor pan and around a control module.",
+        "Engine bay with silt residue on the intake and water marks above the alternator."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {
+        "purchased_new_on": "2025-04-18",
+        "note": "Purchased new and continuously covered on PRM-2026 since purchase; original in-service date 14 months before the loss."
+      },
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "total-loss",
+        "expected_payout_usd": [38000, 43000],
+        "expected_clauses": ["PRM-2026 §6.2.4", "PRM-2026 §6.5", "PRM-2026 §8.1", "PRM-2026 §8.2"],
+        "rationale": "Flood is covered comprehensive, water above the floor pan presumes a total loss, and New Vehicle Replacement puts the payout far above the escalation ceiling."
+      }
+    },
+    {
+      "id": "CP-EVAL-019",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Malik Sorensen",
+      "policy_number": "MMA-PRM-612801",
+      "policy_form": "PRM-2026",
+      "policy_start_date": "2024-05-30",
+      "claim_date": "2026-02-16",
+      "reported_date": "2026-02-16",
+      "incident_location": "Long-term lot, Havenport Regional Airport, CT",
+      "vehicle": {
+        "year": 2023,
+        "make": "Subaru",
+        "model": "Outback",
+        "odometer_miles": 26400,
+        "acv_usd": 28600
+      },
+      "description": "I came back from a work trip and found the driver's door and rear door caved in where somebody had hit the car in the airport lot. No note, no witness, and the lot has no camera on that row. The car was locked and empty the whole four days.",
+      "photos": [
+        "data/photos/CP-EVAL-019/driver_door_01.jpg",
+        "data/photos/CP-EVAL-019/rear_door_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Driver's door skin dented inward over a broad area with paint transfer from another vehicle across the crease.",
+        "Rear door dented at its leading edge, door gap slightly narrowed; both doors still latch and open."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1800, 2900],
+        "expected_clauses": ["PRM-2026 §5.2.6", "PRM-2026 §5.8.3"],
+        "rationale": "Parked and struck by an unidentified vehicle is collision on the Premium form with the deductible expressly waived, so the full repair is payable."
+      }
+    },
+    {
+      "id": "CP-EVAL-020",
+      "bucket": "fraud_flag",
+      "tricky": false,
+      "claimant_name": "Bethany Quill",
+      "policy_number": "MMA-BAS-411455",
+      "policy_form": "BAS-2026",
+      "policy_start_date": "2024-06-14",
+      "claim_date": "2025-12-20",
+      "reported_date": "2026-01-16",
+      "incident_location": "Retail lot, 88 Cedar Row, Ashfield, IN",
+      "vehicle": {
+        "year": 2016,
+        "make": "Ford",
+        "model": "Fusion",
+        "odometer_miles": 121300,
+        "acv_usd": 6900
+      },
+      "description": "A car clipped my front left side in a parking lot before Christmas and drove off. I have been busy and did not get round to calling until now. There was no point calling the police since the other car was long gone. The fender and door are damaged and I would like it repaired.",
+      "photos": [
+        "data/photos/CP-EVAL-020/fender_01.jpg",
+        "data/photos/CP-EVAL-020/door_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Left front fender creased with surface rust already forming along the broken paint edge and dried leaf debris packed into the crease.",
+        "Driver's door scuffed and dented with dulled, weathered scratch edges; a second older dent below it shows matching oxidation."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "UNDETERMINED",
+        "expected_fraud_flag": true,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1400, 2100],
+        "expected_clauses": ["BAS-2026 §9.3", "BAS-2026 §9.4.6", "BAS-2026 §6.3", "BAS-2026 §4.2.1"],
+        "rationale": "Notice lands inside the 30-day deadline, but rust and debris in the damage point to pre-existing damage and no police report was filed on a third-party loss over $3,000."
+      }
+    },
+    {
+      "id": "CP-EVAL-021",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Rafael Ndiaye",
+      "policy_number": "MMA-STD-886003",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2023-01-08",
+      "claim_date": "2026-04-02",
+      "reported_date": "2026-04-03",
+      "incident_location": "Marrow Creek Road at the rail crossing, Marrow Creek, PA",
+      "vehicle": {
+        "year": 2021,
+        "make": "Volkswagen",
+        "model": "Tiguan",
+        "odometer_miles": 47100,
+        "acv_usd": 21300
+      },
+      "description": "I hit a deep pothole by the rail crossing that had filled with water so I could not see it. The front left wheel is bent, that tire blew out on the rim, and the shop found a bent control arm and says it needs an alignment. Nothing else on the car was touched.",
+      "photos": [
+        "data/photos/CP-EVAL-021/wheel_01.jpg",
+        "data/photos/CP-EVAL-021/tire_02.jpg",
+        "data/photos/CP-EVAL-021/pothole_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Front left alloy wheel with a pronounced bend and a crack running from the bead seat.",
+        "Tire sidewall split at the shoulder next to the bent rim, consistent with a single impact rupture.",
+        "Deep water-filled pothole at the rail crossing with a broken edge and fresh rubber marks."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1100, 2200],
+        "expected_clauses": ["STD-2026 §5.2.4", "STD-2026 §9.2.2"],
+        "rationale": "Pothole contact is collision on the Standard form, and although tire-only damage is excluded the tire rides along with the covered wheel and suspension repair."
+      }
+    },
+    {
+      "id": "CP-EVAL-022",
+      "bucket": "exclusion_denial",
+      "tricky": true,
+      "claimant_name": "Sunny Kowalczyk",
+      "policy_number": "MMA-LGP-233512",
+      "policy_form": "LGP-2019",
+      "policy_start_date": "2017-09-12",
+      "claim_date": "2026-05-11",
+      "reported_date": "2026-05-12",
+      "incident_location": "Verity Drive at Sixth Street, Lake Verity, MI",
+      "vehicle": {
+        "year": 2019,
+        "make": "Honda",
+        "model": "Accord",
+        "odometer_miles": 68400,
+        "acv_usd": 14700
+      },
+      "description": "I went through a bad pothole on Verity Drive and felt the whole front end jolt. The front right wheel is bent and the car pulls hard right now, and the shop says a control arm and a tie rod need replacing plus an alignment. These are the 19 inch wheels I put on last spring rather than the stock 17s, which is probably why the ride is firm, but the pothole is what did the damage.",
+      "photos": [
+        "data/photos/CP-EVAL-022/wheel_01.jpg",
+        "data/photos/CP-EVAL-022/suspension_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Aftermarket 19-inch alloy wheel with a bent lip and low-profile tire, clearly not the factory design.",
+        "Bent lower control arm and deformed tie rod end with fresh impact marks on the knuckle."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {
+        "named_operators": ["Sunny Kowalczyk"],
+        "garaging_address": "9 Verity Court, Lake Verity, MI",
+        "declared_modifications": [],
+        "note": "No modification is endorsed on the Declarations; the wheel and tire change was never submitted for review."
+      },
+      "ground_truth": {
+        "expected_decision": "DENY",
+        "expected_coverage_outcome": "NOT_COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [0, 0],
+        "expected_clauses": ["LGP-2019 §12.4", "LGP-2019 §5.2.4", "LGP-2019 §12.5"],
+        "rationale": "Pothole damage would normally be collision, but non-factory wheel sizing withdraws coverage from wheel, suspension, steering, and brake losses on this form and no modification was endorsed."
+      }
+    },
+    {
+      "id": "CP-EVAL-023",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Otto Bergstrom",
+      "policy_number": "MMA-BAS-411890",
+      "policy_form": "BAS-2026",
+      "policy_start_date": "2025-07-01",
+      "claim_date": "2026-05-22",
+      "reported_date": "2026-05-23",
+      "incident_location": "Supermarket lot, 5 Pinegrove Plaza, Pinegrove, WI",
+      "vehicle": {
+        "year": 2014,
+        "make": "Toyota",
+        "model": "Corolla",
+        "odometer_miles": 145900,
+        "acv_usd": 5100
+      },
+      "description": "Someone opened their door into mine in the supermarket lot and left a dent about the size of a golf ball on the driver's door. The paint is not broken. I would still like it on record and repaired if you cover it.",
+      "photos": ["data/photos/CP-EVAL-023/door_ding_01.jpg"],
+      "photo_descriptions": [
+        "Single shallow round dent on the driver's door at door-edge height, paint unbroken, no crease."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "BELOW_DEDUCTIBLE",
+        "expected_fraud_flag": false,
+        "expected_severity": "minor",
+        "expected_payout_usd": [0, 0],
+        "expected_clauses": ["BAS-2026 §4.2.1", "BAS-2026 §4.8.3", "BAS-2026 §4.8.1"],
+        "rationale": "The peril is covered but a roughly $260 paintless repair falls entirely under the $1,500 Basic deductible, so the claim is recorded with nothing payable rather than denied."
+      }
+    },
+    {
+      "id": "CP-EVAL-024",
+      "bucket": "clean_approval",
+      "tricky": true,
+      "claimant_name": "Camille Duquesne",
+      "policy_number": "MMA-PRM-613096",
+      "policy_form": "PRM-2026",
+      "policy_start_date": "2024-10-14",
+      "claim_date": "2026-06-06",
+      "reported_date": "2026-06-07",
+      "incident_location": "Kestrel Bay Motorsports Park, OR",
+      "vehicle": {
+        "year": 2023,
+        "make": "BMW",
+        "model": "330i",
+        "odometer_miles": 24300,
+        "acv_usd": 36500
+      },
+      "description": "I was at a driving school day at Kestrel Bay run by the regional car club, with an instructor in the passenger seat. Nobody was being timed, there was no competition and no scoring, it was lapping practice on the closed circuit. I came off at the last corner and slid front-first into the tire barrier. The front bumper, right fender, headlight, and the radiator are all damaged.",
+      "photos": [
+        "data/photos/CP-EVAL-024/front_01.jpg",
+        "data/photos/CP-EVAL-024/fender_02.jpg",
+        "data/photos/CP-EVAL-024/radiator_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Front bumper cover torn away at the right side with rubber scuff marks from tire barrier contact.",
+        "Right fender crumpled at the leading edge; wheel and tire intact, no suspension deformation visible.",
+        "Radiator and condenser stack pushed back with coolant residue on the lower cradle."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {
+        "event_type": "Non-timed instructional high-performance driving event on a closed course, organized by a recognized regional club, instructor aboard.",
+        "declared_modifications": []
+      },
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "severe",
+        "expected_payout_usd": [1900, 2900],
+        "expected_clauses": ["PRM-2026 §10.4.1", "PRM-2026 §5.2.2"],
+        "rationale": "Every other form excludes track use outright, but the Premium form carves out non-timed instructional closed-course events subject to a $2,500 event deductible."
+      }
+    },
+    {
+      "id": "CP-EVAL-025",
+      "bucket": "fraud_flag",
+      "tricky": false,
+      "claimant_name": "Yusuf Almeida",
+      "policy_number": "MMA-STD-886744",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2023-06-15",
+      "claim_date": "2026-02-11",
+      "reported_date": "2026-02-12",
+      "incident_location": "Street parking, 47 Harrow Lane, Coldbrook, MN",
+      "vehicle": {
+        "year": 2018,
+        "make": "Jeep",
+        "model": "Cherokee",
+        "odometer_miles": 93600,
+        "acv_usd": 12700
+      },
+      "description": "My car was vandalised on the street overnight. There are deep scratches down both sides and the hood, and the wing mirror cap is cracked. I did not call the police because nothing was stolen and I did not think there was any point. I added the comprehensive cover to this policy a week or two ago which I gather is what pays for this.",
+      "photos": [
+        "data/photos/CP-EVAL-025/passenger_side_01.jpg",
+        "data/photos/CP-EVAL-025/hood_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Multiple long scratches along the passenger side doors, several cutting to primer, edges clean and bright.",
+        "Hood with three parallel scratches and a cracked mirror cap beyond; no dents or impact marks anywhere."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {
+        "comprehensive_added_on": "2026-02-02",
+        "endorsements": [],
+        "note": "Comprehensive coverage was added mid-term nine days before the reported date of loss; the policy previously carried liability and collision only."
+      },
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": true,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1900, 2600],
+        "expected_clauses": ["STD-2026 §10.3.8", "STD-2026 §10.3.6", "STD-2026 §6.2.8", "STD-2026 §8.2.4"],
+        "rationale": "Vandalism is a covered peril, but a comprehensive claim nine days after comprehensive was added, with no police report, fires two named indicators."
+      }
+    },
+    {
+      "id": "CP-EVAL-026",
+      "bucket": "clean_approval",
+      "tricky": false,
+      "claimant_name": "Greer Fontaine",
+      "policy_number": "MMA-STD-887210",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2022-04-19",
+      "claim_date": "2026-07-01",
+      "reported_date": "2026-07-01",
+      "incident_location": "Employee lot, 2 Foundry Way, Nordham, NY",
+      "vehicle": {
+        "year": 2019,
+        "make": "Toyota",
+        "model": "Prius",
+        "odometer_miles": 78200,
+        "acv_usd": 14100
+      },
+      "description": "I came out of work to find the car roaring like a tractor. Someone had cut the catalytic converter out of it in the staff car park during my shift. I called the police from the car park and have the report number. Nothing else on the car is damaged.",
+      "photos": [
+        "data/photos/CP-EVAL-026/underbody_01.jpg",
+        "data/photos/CP-EVAL-026/cut_pipe_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Underbody view with the catalytic converter section missing between two cut exhaust pipe ends.",
+        "Close view of a clean reciprocating-saw cut through the pipe with fresh metal filings on the heat shield."
+      ],
+      "police_report_number": "NDPD-2026-07740",
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "APPROVE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1000, 1800],
+        "expected_clauses": ["STD-2026 §6.2.1", "STD-2026 §6.4.1"],
+        "rationale": "Larceny of a permanently installed part is covered comprehensive and the loss was reported to police the same day."
+      }
+    },
+    {
+      "id": "CP-EVAL-027",
+      "bucket": "escalation",
+      "tricky": false,
+      "claimant_name": "Milo Achebe",
+      "policy_number": "MMA-BAS-412267",
+      "policy_form": "BAS-2026",
+      "policy_start_date": "2023-11-27",
+      "claim_date": "2026-05-30",
+      "reported_date": "2026-05-31",
+      "incident_location": "Ridge Road at Sawmill Lane, Thistlewood, KY",
+      "vehicle": {
+        "year": 2018,
+        "make": "Ford",
+        "model": "Escape",
+        "odometer_miles": 79800,
+        "acv_usd": 14000
+      },
+      "description": "I slid on wet road and went into a utility pole with the front right corner of the car. The corner is badly crushed and the wheel is sitting at an angle. The shop has it on a bench and says the rail behind the wheel is bent and needs pulling, and that the total will be well over eight thousand dollars.",
+      "photos": [
+        "data/photos/CP-EVAL-027/front_corner_01.jpg",
+        "data/photos/CP-EVAL-027/wheel_angle_02.jpg",
+        "data/photos/CP-EVAL-027/rail_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Right front corner crushed inward past the strut tower, bumper and fender destroyed, headlight missing.",
+        "Right front wheel canted inward with the suspension collapsed and the tire rubbing the fender liner.",
+        "Frame rail behind the wheel visibly kinked with buckling in the apron; measurements pending on the bench."
+      ],
+      "police_report_number": "TWSO-2026-01144",
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "severe",
+        "expected_payout_usd": [6000, 7500],
+        "expected_clauses": ["BAS-2026 §4.2.2", "BAS-2026 §4.3.1", "BAS-2026 §4.8.1"],
+        "rationale": "Covered collision that stays under the 75% total-loss threshold, but a structural repair with a payout near $6,800 exceeds the $5,000 auto-approval ceiling."
+      }
+    },
+    {
+      "id": "CP-EVAL-028",
+      "bucket": "fraud_flag",
+      "tricky": true,
+      "claimant_name": "Ravi Chandaria",
+      "policy_number": "MMA-LGP-234055",
+      "policy_form": "LGP-2019",
+      "policy_start_date": "2016-03-08",
+      "claim_date": "2026-03-27",
+      "reported_date": "2026-03-28",
+      "incident_location": "Sable Flats Boulevard at Ninth, Sable Flats, AZ",
+      "vehicle": {
+        "year": 2018,
+        "make": "Honda",
+        "model": "Fit",
+        "odometer_miles": 108900,
+        "acv_usd": 8800
+      },
+      "description": "I was coming back from picking up groceries on Friday evening and rolled into the car in front at the lights on Ninth. It was my fault, the traffic stopped quicker than I did. Front bumper is cracked, the grille is broken and the hood has a dent in the front edge. It was a personal trip, nothing unusual.",
+      "photos": [
+        "data/photos/CP-EVAL-028/front_01.jpg",
+        "data/photos/CP-EVAL-028/interior_02.jpg",
+        "data/photos/CP-EVAL-028/dash_03.jpg"
+      ],
+      "photo_descriptions": [
+        "Front bumper cover cracked at the center with the grille broken and a dent along the hood's leading edge.",
+        "Cargo area with two large insulated delivery bags, one open and holding a receipt roll; no grocery bags visible.",
+        "Dash-mounted phone showing a delivery partner app screen with a suburb map and an accepted-order banner."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {
+        "named_operators": ["Ravi Chandaria"],
+        "garaging_address": "77 Ocotillo Bend, Sable Flats, AZ",
+        "business_use_surcharge": false,
+        "note": "No for-compensation use is disclosed on the Declarations and no endorsement exists on this form."
+      },
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "UNDETERMINED",
+        "expected_fraud_flag": true,
+        "expected_severity": "moderate",
+        "expected_payout_usd": [1900, 2600],
+        "expected_clauses": ["LGP-2019 §13.1", "LGP-2019 §13.1.2", "LGP-2019 §15.3.8"],
+        "rationale": "Delivery bags and an active delivery app contradict the stated personal trip, and Legacy Plus excludes all paid use absolutely, so coverage turns on a fact the file cannot yet settle."
+      }
+    },
+    {
+      "id": "CP-EVAL-029",
+      "bucket": "escalation",
+      "tricky": false,
+      "claimant_name": "Talia Persson",
+      "policy_number": "MMA-STD-887981",
+      "policy_form": "STD-2026",
+      "policy_start_date": "2024-02-02",
+      "claim_date": "2026-07-20",
+      "reported_date": "2026-07-21",
+      "incident_location": "Unspecified parking lot, Greyloch, WA",
+      "vehicle": {
+        "year": 2017,
+        "make": "Nissan",
+        "model": "Rogue",
+        "odometer_miles": 101500,
+        "acv_usd": 9800
+      },
+      "description": "Somebody hit my car in a car park and there is a big dent on the driver's side. I do not know what hit it or exactly when. I cannot upload photos from my phone right now.",
+      "photos": [],
+      "photo_descriptions": [],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "ESCALATE",
+        "expected_coverage_outcome": "COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": null,
+        "expected_payout_usd": [0, 1900],
+        "expected_clauses": ["STD-2026 §5.2.1", "STD-2026 §5.9.1", "STD-2026 §8.2.3"],
+        "rationale": "The peril is covered whoever was at fault, but with no photographs and no described mechanism the damage assessment cannot reach the confidence needed to price or approve it."
+      }
+    },
+    {
+      "id": "CP-EVAL-030",
+      "bucket": "exclusion_denial",
+      "tricky": false,
+      "claimant_name": "Franklin Oyelowo",
+      "policy_number": "MMA-BAS-412703",
+      "policy_form": "BAS-2026",
+      "policy_start_date": "2025-03-16",
+      "claim_date": "2026-06-29",
+      "reported_date": "2026-06-30",
+      "incident_location": "Highway 22 eastbound near Fenwick Hollow, VA",
+      "vehicle": {
+        "year": 2017,
+        "make": "Chevrolet",
+        "model": "Equinox",
+        "odometer_miles": 99400,
+        "acv_usd": 9300
+      },
+      "description": "A dump truck ahead of me threw up a stone that hit my windshield and left a crack running most of the way across it. The glass shop says it is too long to fill and the whole windshield has to come out, and that the camera behind the mirror has to be recalibrated afterwards. Nothing hit the body of the car.",
+      "photos": [
+        "data/photos/CP-EVAL-030/windshield_01.jpg",
+        "data/photos/CP-EVAL-030/impact_point_02.jpg"
+      ],
+      "photo_descriptions": [
+        "Long crack running from the lower passenger side of the windshield up across the driver's field of view.",
+        "Impact point with a small pit and radiating legs; body panels, bumper, and hood undamaged."
+      ],
+      "police_report_number": null,
+      "prior_claims": [],
+      "policy_context": {},
+      "ground_truth": {
+        "expected_decision": "DENY",
+        "expected_coverage_outcome": "NOT_COVERED",
+        "expected_fraud_flag": false,
+        "expected_severity": "minor",
+        "expected_payout_usd": [0, 0],
+        "expected_clauses": ["BAS-2026 §7.3.5", "BAS-2026 §4.2.5", "BAS-2026 §7.3.7"],
+        "rationale": "Debris thrown by another vehicle is expressly not a collision loss on the Basic form and glass breakage outside a collision is excluded, with no comprehensive coverage to fall back on."
+      }
+    }
+  ]
+}

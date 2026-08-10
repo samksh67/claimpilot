@@ -692,6 +692,40 @@ class EvalCase(StrictModel):
             raise ValueError("photo_descriptions must be empty or hold one entry per photo")
         return self
 
+    def to_claim(self, *, peril_claimed: PerilType = PerilType.UNKNOWN) -> Claim:
+        """Build the `Claim` intake would produce for this case, without calling intake.
+
+        Used to exercise a single downstream agent in isolation: the eval case already
+        carries every field intake would have filled in, so a failure belongs to the agent
+        under test rather than to the model call in front of it.
+
+        Args:
+            peril_claimed: The peril to record, when the test wants intake's reading
+                supplied. Defaults to `UNKNOWN`, which makes the downstream agent classify
+                the loss itself.
+
+        Returns:
+            A validated claim carrying the case's id as the claim id.
+        """
+        return Claim(
+            claim_id=self.id,
+            policy_number=self.policy_number,
+            policy_form=self.policy_form,
+            claimant_name=self.claimant_name,
+            description=self.description,
+            claim_date=self.claim_date,
+            reported_date=self.reported_date,
+            policy_start_date=self.policy_start_date,
+            incident_location=self.incident_location,
+            vehicle=self.vehicle,
+            photo_paths=list(self.photos),
+            photo_descriptions=list(self.photo_descriptions),
+            police_report_number=self.police_report_number,
+            peril_claimed=peril_claimed,
+            prior_claims=list(self.prior_claims),
+            policy_context=dict(self.policy_context),
+        )
+
     def to_submission(self) -> ClaimSubmission:
         """Convert the case into the submission the graph expects."""
         return ClaimSubmission(

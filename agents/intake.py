@@ -22,10 +22,11 @@ import json
 import logging
 import uuid
 from datetime import UTC, date, datetime
-from typing import Any, Protocol
+from typing import Any
 
 from pydantic import Field, ValidationError
 
+from agents.llm import MessagesClient, call_tool, default_client
 from config import get_settings
 from schemas import (
     Claim,
@@ -132,16 +133,6 @@ SYSTEM_PROMPT = (
 )
 
 
-class _MessagesClient(Protocol):
-    """The slice of the Anthropic client this agent uses.
-
-    Declared as a protocol so tests can pass a stub with the same shape.
-    """
-
-    @property
-    def messages(self) -> Any: ...
-
-
 class _IntakeExtraction(StrictModel):
     """What the model is asked to read out of the narrative."""
 
@@ -154,23 +145,6 @@ class _IntakeExtraction(StrictModel):
     vehicle_model: str | None = None
     extracted_facts: list[str] = Field(default_factory=list)
     blocking_questions: list[str] = Field(default_factory=list)
-
-
-def _default_client() -> _MessagesClient:
-    """Build an Anthropic client from settings.
-
-    Returns:
-        A configured client.
-
-    Raises:
-        RuntimeError: If no API key is configured.
-    """
-    from anthropic import Anthropic
-
-    settings = get_settings()
-    if settings.anthropic_api_key is None:
-        raise RuntimeError("ANTHROPIC_API_KEY is not set; add it to .env (see .env.example)")
-    return Anthropic(api_key=settings.anthropic_api_key.get_secret_value())
 
 
 def _build_prompt(submission: ClaimSubmission) -> str:
@@ -201,7 +175,7 @@ def _build_prompt(submission: ClaimSubmission) -> str:
 
 
 def _extract_with_llm(
-    submission: ClaimSubmission, client: _MessagesClient, model: str
+    submission: ClaimSubmission, client: MessagesClient, model: str
 ) -> _IntakeExtraction:
     """Ask Claude to read the narrative and return structured facts.
 
@@ -217,39 +191,21 @@ def _extract_with_llm(
         ValueError: If the response carries no usable tool call.
         ValidationError: If the tool input does not match `_IntakeExtraction`.
     """
-    started = datetime.now(UTC)
-    response = client.messages.create(
+    raw = call_tool(
+        client=client,
         model=model,
-        max_tokens=1024,
         system=SYSTEM_PROMPT,
-        tools=[EXTRACTION_TOOL],
-        tool_choice={"type": "tool", "name": TOOL_NAME},
-        messages=[{"role": "user", "content": _build_prompt(submission)}],
+        tool=EXTRACTION_TOOL,
+        prompt=_build_prompt(submission),
+        agent="intake",
+        max_tokens=1024,
+        context={"policy_number": submission.policy_number},
     )
-
-    usage = getattr(response, "usage", None)
-    logger.info(
-        json.dumps(
-            {
-                "event": "llm_call",
-                "agent": "intake",
-                "model": model,
-                "policy_number": submission.policy_number,
-                "input_tokens": getattr(usage, "input_tokens", None),
-                "output_tokens": getattr(usage, "output_tokens", None),
-                "latency_ms": round((datetime.now(UTC) - started).total_seconds() * 1000),
-            }
-        )
-    )
-
-    for block in getattr(response, "content", []):
-        if getattr(block, "type", None) == "tool_use" and getattr(block, "name", "") == TOOL_NAME:
-            return _IntakeExtraction.model_validate(block.input)
-    raise ValueError(f"model response contained no {TOOL_NAME} tool call")
+    return _IntakeExtraction.model_validate(raw)
 
 
 def _extract(
-    submission: ClaimSubmission, client: _MessagesClient | None, model: str, attempts: int = 2
+    submission: ClaimSubmission, client: MessagesClient | None, model: str, attempts: int = 2
 ) -> tuple[_IntakeExtraction, str | None]:
     """Run extraction with one retry, degrading to an empty extraction on failure.
 
@@ -267,7 +223,7 @@ def _extract(
         The extraction, and a note explaining any degradation.
     """
     try:
-        client = client if client is not None else _default_client()
+        client = client if client is not None else default_client()
     except RuntimeError as error:
         return _IntakeExtraction(), f"Narrative extraction skipped: {error}."
 
@@ -306,7 +262,7 @@ def _generate_claim_id(claim_date: date | None) -> str:
 def run_intake(
     submission: ClaimSubmission,
     *,
-    client: _MessagesClient | None = None,
+    client: MessagesClient | None = None,
     model: str | None = None,
     claim_id: str | None = None,
 ) -> IntakeResult:

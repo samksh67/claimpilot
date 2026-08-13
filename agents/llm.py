@@ -59,7 +59,7 @@ def call_tool(
     model: str,
     system: str,
     tool: dict[str, Any],
-    prompt: str,
+    prompt: str | list[dict[str, Any]],
     agent: str,
     max_tokens: int = 2048,
     context: dict[str, Any] | None = None,
@@ -71,7 +71,8 @@ def call_tool(
         model: Model id to call.
         system: System prompt.
         tool: The tool definition; the model is forced to answer with it.
-        prompt: The user turn.
+        prompt: The user turn — plain text, or the content blocks of a multimodal turn
+            when the agent is sending photographs alongside its question.
         agent: Agent name, recorded on the trace line.
         max_tokens: Response ceiling.
         context: Extra identifiers to record on the trace line, e.g. the claim id.

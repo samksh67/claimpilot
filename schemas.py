@@ -62,12 +62,47 @@ class PerilType(StrEnum):
 
 
 class Severity(StrEnum):
-    """Damage severity bands, matching `severity_bands` in `data/repair_costs.json`."""
+    """Damage severity bands, matching `severity_bands` in `data/repair_costs.json`.
 
+    `UNVERIFIED` is the one member that is not a band in that table. It is what the damage
+    agent reports when it had no photograph and no caption to work from: the claim has a
+    severity, but nobody has established it, and saying "minor" on the strength of the
+    claimant's own account would be a guess wearing a band's clothes.
+    """
+
+    UNVERIFIED = "unverified"
     MINOR = "minor"
     MODERATE = "moderate"
     SEVERE = "severe"
     TOTAL_LOSS = "total-loss"
+
+
+# The bands in ascending order of damage. `UNVERIFIED` sits outside the order entirely, so
+# it is absent here: ranking it below `MINOR` would let a roll-up quietly prefer a real
+# band over "we do not know", which is the opposite of what the missing evidence means.
+SEVERITY_ORDER: tuple[Severity, ...] = (
+    Severity.MINOR,
+    Severity.MODERATE,
+    Severity.SEVERE,
+    Severity.TOTAL_LOSS,
+)
+
+
+def severity_rank(severity: Severity) -> int:
+    """Position of a severity band in `SEVERITY_ORDER`, for roll-ups and comparisons.
+
+    Args:
+        severity: The band to rank.
+
+    Returns:
+        0 for `MINOR` through 3 for `TOTAL_LOSS`.
+
+    Raises:
+        ValueError: If given `UNVERIFIED`, which is not a band and cannot be ordered.
+    """
+    if severity is Severity.UNVERIFIED:
+        raise ValueError("UNVERIFIED is not a severity band and has no rank")
+    return SEVERITY_ORDER.index(severity)
 
 
 class RepairAction(StrEnum):
@@ -458,6 +493,15 @@ class DamageItem(StrictModel):
     confidence: float = Field(ge=0, le=1)
     notes: str | None = None
 
+    @model_validator(mode="after")
+    def _check_severity_is_a_band(self) -> Self:
+        if self.severity is Severity.UNVERIFIED:
+            raise ValueError(
+                "a priced line must carry a real severity band; UNVERIFIED belongs to the "
+                "report as a whole, not to an item that was costed"
+            )
+        return self
+
 
 class DamageReport(StrictModel):
     """The vision agent's output. Degrades to description-only when photos are missing."""
@@ -475,6 +519,18 @@ class DamageReport(StrictModel):
     photos_provided: int = Field(default=0, ge=0)
     photos_analyzed: int = Field(default=0, ge=0)
     photos_unreadable: list[str] = Field(default_factory=list)
+    requires_human_review: bool = Field(
+        default=False,
+        description=(
+            "Set by the damage agent when the estimate must not stand on its own — no photo "
+            "evidence at all, a suspected total loss, or a structural finding. The "
+            "adjudicator adds its own thresholds on top; this flag is the damage agent's "
+            "own request for a human."
+        ),
+    )
+    escalation_reasons: list[str] = Field(
+        default_factory=list, description="Why the report asks for a human, one reason per entry."
+    )
     confidence: float = Field(ge=0, le=1)
     notes: str | None = None
 
@@ -487,6 +543,17 @@ class DamageReport(StrictModel):
             and self.assessment_basis is not AssessmentBasis.DESCRIPTION_ONLY
         ):
             raise ValueError("with no photo analyzed the basis must be DESCRIPTION_ONLY")
+        return self
+
+    @model_validator(mode="after")
+    def _check_unverified_is_escalated(self) -> Self:
+        if self.severity is Severity.UNVERIFIED:
+            if self.assessment_basis is not AssessmentBasis.DESCRIPTION_ONLY:
+                raise ValueError("an UNVERIFIED severity means no photo was read at all")
+            if not self.requires_human_review:
+                raise ValueError("an unverified severity must be escalated to a human")
+        if self.requires_human_review and not self.escalation_reasons:
+            raise ValueError("a report asking for a human must say why")
         return self
 
 

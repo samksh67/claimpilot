@@ -223,18 +223,29 @@ def test_a_heic_photograph_is_named_as_the_problem_it_is(
 
 
 def test_a_missing_file_falls_back_to_its_caption(dataset: EvalDataset) -> None:
-    """This is the eval set's own shape: placeholder paths carrying written captions.
+    """A caption stands in for a photograph whose file is not on disk.
 
-    A caption describes the photograph, so the claim is still assessable — it is the
-    absence of *any* evidence, not the absence of a file, that makes a claim unverified.
+    This is the shape most of the eval set is still in, and the reason a checkout with no
+    Kaggle download is runnable at all. A caption describes the photograph, so the claim
+    stays assessable — it is the absence of *any* evidence, not the absence of a file, that
+    makes a claim unverified.
+
+    The path is constructed rather than taken from the dataset on purpose: ten eval claims
+    now have real images wired in by `evals/wire_photos.py`, and which ten is not something
+    this test should depend on.
     """
-    claim = dataset.by_id("CP-EVAL-001").to_claim()
+    caption = "Rear bumper cover cracked across the left half with the cover displaced inward."
+    claim = claim_with_photos(
+        dataset,
+        [Path("data/photos/CP-EVAL-000/does_not_exist.jpg")],
+        photo_descriptions=[caption],
+    )
     client = stub(assessment())
 
     report = assess_damage(claim, client=client, table=TABLE)
 
     assert image_blocks(client) == []
-    assert "Rear bumper cover cracked across the left half" in text_of(client)
+    assert caption in text_of(client)
     assert report.assessment_basis is AssessmentBasis.DESCRIPTION_ONLY
     assert report.severity is Severity.MODERATE, "captions are evidence; this is not unverified"
     assert report.confidence == pytest.approx(0.88)

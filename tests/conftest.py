@@ -1,22 +1,31 @@
-"""Shared fixtures and offline stand-ins for the two external services.
+"""Shared fixtures and offline stand-ins for the three external services.
 
-The suite never touches the network. Anthropic is replaced by `StubAnthropic`, which
-returns canned tool-use blocks, and Chroma's default embedder is replaced by
-`HashEmbeddingFunction`, so no model is downloaded.
+The suite never touches the network and writes nothing to disk. Anthropic is replaced by
+`StubAnthropic` and `ScriptedAnthropic`, which return canned tool-use blocks; Chroma's
+default embedder is replaced by `HashEmbeddingFunction`, so no model is downloaded; and the
+claims database is opened in memory.
+
+The pipeline-level helpers at the bottom — `script`, `deps_for`, `submission_for`, and the
+`collection` and `history` fixtures — are shared by the graph tests and the API tests,
+which run the same five agents behind different front doors.
 """
 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
 
-from schemas import EvalCase, EvalDataset
+from claims_history import ClaimsHistory
+from graph import GraphDeps
+from schemas import ClaimSubmission, EvalCase, EvalDataset
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+POLICY_DIR = REPO_ROOT / "data" / "policies"
 EMBEDDING_DIM = 32
 
 
@@ -106,6 +115,51 @@ class StubAnthropic:
         self.messages = StubMessages(self)
 
 
+class ScriptedMessages:
+    """The `.messages` namespace of the scripted client."""
+
+    def __init__(self, owner: ScriptedAnthropic) -> None:
+        self._owner = owner
+
+    def create(self, **kwargs: Any) -> StubResponse:
+        """Answer with whatever was scripted for the tool this call forces."""
+        self._owner.calls.append(kwargs)
+        tool_name = str(kwargs.get("tool_choice", {}).get("name", ""))
+        if tool_name in self._owner.errors:
+            raise self._owner.errors[tool_name]
+        if tool_name not in self._owner.script:
+            raise AssertionError(f"no scripted answer for the {tool_name!r} tool")
+        return StubResponse([StubToolUse(tool_name, self._owner.script[tool_name])])
+
+
+class ScriptedAnthropic:
+    """An offline stand-in that answers each agent's tool with its own canned input.
+
+    `StubAnthropic` returns one answer to every call, which is all a single-agent test
+    needs. A graph test runs five agents against one client, so this dispatches on the tool
+    name the call forces.
+
+    Args:
+        script: Tool name to the tool input it should return.
+        errors: Tool name to an exception to raise instead, for degradation tests.
+    """
+
+    def __init__(
+        self,
+        script: dict[str, dict[str, Any]],
+        *,
+        errors: dict[str, Exception] | None = None,
+    ) -> None:
+        self.script = script
+        self.errors = errors or {}
+        self.calls: list[dict[str, Any]] = []
+        self.messages = ScriptedMessages(self)
+
+    def tools_called(self) -> list[str]:
+        """The tool names this client was asked for, in order."""
+        return [str(call.get("tool_choice", {}).get("name", "")) for call in self.calls]
+
+
 # --------------------------------------------------------------------------------------
 # Deterministic embedding function
 # --------------------------------------------------------------------------------------
@@ -153,3 +207,112 @@ class HashEmbeddingFunction(EmbeddingFunction[Documents]):
 def embedding_function() -> HashEmbeddingFunction:
     """The deterministic embedding function used by the ingestion tests."""
     return HashEmbeddingFunction()
+
+
+# --------------------------------------------------------------------------------------
+# Pipeline fixtures
+# --------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def collection():  # type: ignore[no-untyped-def]
+    """An in-memory index of all four policy forms."""
+    import chromadb
+
+    from policy_store import ingest_policies
+
+    client = chromadb.EphemeralClient()
+    collection, _ = ingest_policies(
+        POLICY_DIR,
+        client=client,
+        collection_name="policy_clauses_test",
+        embedding_function=HashEmbeddingFunction(),
+    )
+    return collection
+
+
+@pytest.fixture
+def history() -> Iterator[ClaimsHistory]:
+    """A throwaway in-memory claims history."""
+    with ClaimsHistory(":memory:") as store:
+        yield store
+
+
+def script(**overrides: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """A full set of tool answers for one clean run, overridable one agent at a time.
+
+    The five keys are the five agents' tool names, imported here rather than spelled out so
+    a renamed tool breaks the fixture loudly instead of silently going unanswered.
+    """
+    from agents.adjudicator import TOOL_NAME as ADJUDICATOR_TOOL
+    from agents.damage_assessment import TOOL_NAME as DAMAGE_TOOL
+    from agents.fraud_signal import TOOL_NAME as FRAUD_TOOL
+    from agents.intake import TOOL_NAME as INTAKE_TOOL
+    from agents.policy_verification import TOOL_NAME as POLICY_TOOL
+
+    base: dict[str, dict[str, Any]] = {
+        INTAKE_TOOL: {
+            "peril_claimed": "collision",
+            "third_party_involved": True,
+            "injuries_reported": False,
+            "incident_location": None,
+            "extracted_facts": ["A pickup rolled into the back of the insured vehicle."],
+            "blocking_questions": [],
+        },
+        POLICY_TOOL: {
+            "peril": "collision",
+            "coverage_outcome": "COVERED",
+            "coverage_code": "D-1",
+            "granting_clauses": ["§5.2.1"],
+            "exclusions": [],
+            "supporting_clauses": ["§5.9.1"],
+            "deductible_waived": False,
+            "open_questions": [],
+            "reasoning": "A rear-end impact is a collision loss under §5.2.1.",
+            "confidence": 0.92,
+        },
+        DAMAGE_TOOL: {
+            "observations": [
+                {
+                    "damage_type_id": "rear_bumper_cover_replace",
+                    "severity": "moderate",
+                    "photo_indexes": [1],
+                    "evidence": "The rear bumper cover is cracked across the left half.",
+                    "confidence": 0.9,
+                }
+            ],
+            "observed_damage_areas": ["rear"],
+            "overall_severity": "moderate",
+            "total_loss_indicators": [],
+            "inconsistencies_with_description": [],
+            "unusable_photo_indexes": [],
+            "summary": "A cracked rear bumper cover with the reinforcement bar bent behind it.",
+            "confidence": 0.88,
+        },
+        FRAUD_TOOL: {
+            "signals": [],
+            "duplicate_claim_ids": [],
+            "narrative": "Nothing about this file reads as out of the ordinary.",
+            "confidence": 0.9,
+        },
+        ADJUDICATOR_TOOL: {
+            "justification": (
+                "Your claim is approved under STD-2026 §5.2.1. The rear bumper cover is "
+                "replaced and the reinforcement bar behind it repaired."
+            )
+        },
+    }
+    return {**base, **overrides}
+
+
+def deps_for(
+    scripted: ScriptedAnthropic, collection: Any, history: ClaimsHistory | None = None
+) -> GraphDeps:
+    """Graph dependencies wired to the offline stand-ins."""
+    return GraphDeps(client=scripted, collection=collection, history=history)
+
+
+def submission_for(dataset: EvalDataset, case_id: str, **overrides: Any) -> ClaimSubmission:
+    """The submission for one eval case, with fields overridable."""
+    base = dataset.by_id(case_id).to_submission()
+    return base.model_copy(update=overrides) if overrides else base

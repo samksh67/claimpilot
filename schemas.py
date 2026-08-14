@@ -628,7 +628,13 @@ class Decision(StrictModel):
 
 
 class ReviewQueueItem(StrictModel):
-    """An escalated claim awaiting a human adjuster."""
+    """An escalated claim awaiting a human adjuster.
+
+    The graph's `Decision` is kept verbatim, whatever the human goes on to decide: it is
+    the evidence the reviewer was shown, and overwriting it would destroy the only record
+    of what the pipeline actually said. The human's verdict is recorded alongside it in
+    `final_decision`, and `final_payout_usd` is the figure the claim closes on.
+    """
 
     claim_id: str
     decision: Decision
@@ -637,16 +643,79 @@ class ReviewQueueItem(StrictModel):
     reviewer: str | None = None
     reviewer_note: str | None = None
     final_decision: DecisionOutcome | None = None
+    final_payout_usd: float | None = Field(
+        default=None,
+        ge=0,
+        description="What the claim closes on: the estimated payout if approved, else zero.",
+    )
     resolved_at: datetime | None = None
+
+    @property
+    def is_resolved(self) -> bool:
+        """Whether a human has already decided this claim."""
+        return self.status is not ReviewStatus.PENDING
 
     @model_validator(mode="after")
     def _check_resolution(self) -> Self:
-        resolved = self.status is not ReviewStatus.PENDING
-        if resolved and self.final_decision is None:
-            raise ValueError("a resolved review must record the reviewer's final decision")
-        if not resolved and self.final_decision is not None:
-            raise ValueError("a pending review cannot carry a final decision")
+        if self.is_resolved:
+            if self.final_decision is None:
+                raise ValueError("a resolved review must record the reviewer's final decision")
+            if self.final_payout_usd is None:
+                raise ValueError("a resolved review must record the amount the claim closed on")
+            if self.resolved_at is None:
+                raise ValueError("a resolved review must record when it was resolved")
+        else:
+            if self.final_decision is not None:
+                raise ValueError("a pending review cannot carry a final decision")
+            if self.final_payout_usd is not None:
+                raise ValueError("a pending review cannot carry a final payout")
+            if self.resolved_at is not None:
+                raise ValueError("a pending review cannot carry a resolution time")
         return self
+
+    def resolve(
+        self,
+        outcome: DecisionOutcome,
+        *,
+        reviewer: str | None = None,
+        note: str | None = None,
+    ) -> ReviewQueueItem:
+        """Return this item as a human adjuster has closed it.
+
+        The payout follows the outcome rather than the reviewer: an approval pays the
+        estimate the graph computed, a denial pays nothing. A reviewer who wants a
+        different figure is making a different decision, and that belongs in the note.
+
+        Args:
+            outcome: `APPROVE` or `DENY`. A human cannot escalate an escalation.
+            reviewer: Who decided it.
+            note: The reviewer's reasoning.
+
+        Returns:
+            A new, validated, resolved item.
+
+        Raises:
+            ValueError: If the item is already resolved, or the outcome is `ESCALATE`.
+        """
+        if self.is_resolved:
+            raise ValueError(f"{self.claim_id} was already resolved as {self.status.value}")
+        if outcome is DecisionOutcome.ESCALATE:
+            raise ValueError("a human review closes a claim; it cannot escalate it again")
+
+        approved = outcome is DecisionOutcome.APPROVE
+        # `model_validate` rather than `model_copy`, because a copy skips validation and
+        # the point of this method is that the resolved item was checked.
+        return ReviewQueueItem.model_validate(
+            {
+                **self.model_dump(),
+                "status": ReviewStatus.APPROVED if approved else ReviewStatus.DENIED,
+                "reviewer": reviewer,
+                "reviewer_note": note,
+                "final_decision": outcome,
+                "final_payout_usd": self.decision.payout_estimate_usd if approved else 0.0,
+                "resolved_at": datetime.now(UTC),
+            }
+        )
 
 
 # --------------------------------------------------------------------------------------

@@ -40,7 +40,7 @@ dev = [
 
 [tool.setuptools]
 packages = ["agents", "api", "ui", "evals"]
-py-modules = ["schemas", "graph", "config", "policy_store", "repair_costs"]
+py-modules = ["schemas", "graph", "config", "policy_store", "repair_costs", "claims_history"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

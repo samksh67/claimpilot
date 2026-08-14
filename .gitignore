@@ -22,8 +22,8 @@ venv/
 
 # Local data stores (regenerable)
 data/chroma/
-data/claimpilot.db
-data/claimpilot.db-journal
+data/*.db
+data/*.db-journal
 logs/
 
 # Damage photos are downloaded locally, not committed

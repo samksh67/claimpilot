@@ -78,7 +78,7 @@
         "data/photos/CP-EVAL-001/trunk_gap_03.jpg"
       ],
       "photo_descriptions": [
-        "Rear bumper cover cracked across the left half with the cover displaced inward; fresh, clean break edges.",
+        "Rear bumper cover creased and pushed in at the left corner where it wraps to the quarter panel, with dark scuffing through the paint along the crease; taillight lens intact.",
         "Left rear corner of the bumper separated from the quarter panel; reinforcement bar visibly bent behind it.",
         "Trunk lid closed and aligned, no gap irregularity, paint intact above the bumper line."
       ],
@@ -93,8 +93,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1200, 1750],
-        "expected_clauses": ["STD-2026 §5.2.1", "STD-2026 §5.9.2"],
+        "expected_payout_usd": [
+          1200,
+          1750
+        ],
+        "expected_clauses": [
+          "STD-2026 §5.2.1",
+          "STD-2026 §5.9.2"
+        ],
         "rationale": "Textbook rear-end collision loss; the deductible is waived because an identified third party's insurer accepted liability in writing."
       }
     },
@@ -133,8 +139,14 @@
         "expected_coverage_outcome": "NOT_COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [0, 0],
-        "expected_clauses": ["BAS-2026 §7.3.3", "BAS-2026 §1.3.1"],
+        "expected_payout_usd": [
+          0,
+          0
+        ],
+        "expected_clauses": [
+          "BAS-2026 §7.3.3",
+          "BAS-2026 §1.3.1"
+        ],
         "rationale": "Hail is a comprehensive peril and form BAS-2026 provides no comprehensive coverage at all, so nothing is payable despite a clean claim history."
       }
     },
@@ -175,8 +187,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [2600, 3600],
-        "expected_clauses": ["PRM-2026 §6.2.3", "PRM-2026 §1.2"],
+        "expected_payout_usd": [
+          2600,
+          3600
+        ],
+        "expected_clauses": [
+          "PRM-2026 §6.2.3",
+          "PRM-2026 §1.2"
+        ],
         "rationale": "Hail is a covered comprehensive peril on PRM-2026 at a $100 deductible, and the estimate sits well under the escalation threshold."
       }
     },
@@ -204,7 +222,7 @@
         "data/photos/CP-EVAL-004/damage_02.jpg"
       ],
       "photo_descriptions": [
-        "Front bumper cover cracked at the center with the grille pushed back; the rear of the vehicle is not shown.",
+        "Front bumper cover dented inward at the corner with yellow paint transfer smeared across it and scuffing running up to the headlight; no part of the rear of the vehicle is in frame.",
         "Hood creased in a shallow V above the bumper, headlight lens scuffed; no rear damage visible in any submitted photo."
       ],
       "police_report_number": null,
@@ -215,8 +233,15 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": true,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1200, 2000],
-        "expected_clauses": ["STD-2026 §10.3.2", "STD-2026 §10.3.1", "STD-2026 §5.2.1"],
+        "expected_payout_usd": [
+          1200,
+          2000
+        ],
+        "expected_clauses": [
+          "STD-2026 §10.3.2",
+          "STD-2026 §10.3.1",
+          "STD-2026 §5.2.1"
+        ],
         "rationale": "The described rear-end mechanism contradicts front-end-only photographs, and the loss falls eight days after inception, so two named indicators fire together."
       }
     },
@@ -255,8 +280,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [900, 1900],
-        "expected_clauses": ["BAS-2026 §4.2.4", "BAS-2026 §4.8.1"],
+        "expected_payout_usd": [
+          900,
+          1900
+        ],
+        "expected_clauses": [
+          "BAS-2026 §4.2.4",
+          "BAS-2026 §4.8.1"
+        ],
         "rationale": "A curb strike is a collision loss on the Basic form because the vehicle contacted the defect, and wheel plus suspension damage is payable over the $1,500 deductible."
       }
     },
@@ -297,8 +328,15 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "total-loss",
-        "expected_payout_usd": [12500, 13800],
-        "expected_clauses": ["STD-2026 §5.2.1", "STD-2026 §2.16", "STD-2026 §5.7"],
+        "expected_payout_usd": [
+          12500,
+          13800
+        ],
+        "expected_clauses": [
+          "STD-2026 §5.2.1",
+          "STD-2026 §2.16",
+          "STD-2026 §5.7"
+        ],
         "rationale": "Covered collision, but an $11,400 estimate against a $14,200 ACV crosses the 75% total-loss threshold and the payout far exceeds $5,000."
       }
     },
@@ -321,7 +359,9 @@
         "acv_usd": 19400
       },
       "description": "A stone flew off a gravel truck on the interstate and put a chip in my windshield, low down on the passenger side. It is about the size of a pea with a short crack running off it. The glass shop says it can be filled rather than replaced.",
-      "photos": ["data/photos/CP-EVAL-007/windshield_chip_01.jpg"],
+      "photos": [
+        "data/photos/CP-EVAL-007/windshield_chip_01.jpg"
+      ],
       "photo_descriptions": [
         "Small star chip in the lower passenger side of the windshield with a 20mm crack running from it; glass otherwise intact and no body damage."
       ],
@@ -333,8 +373,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "minor",
-        "expected_payout_usd": [65, 200],
-        "expected_clauses": ["STD-2026 §6.3.1", "STD-2026 §7.3"],
+        "expected_payout_usd": [
+          65,
+          200
+        ],
+        "expected_clauses": [
+          "STD-2026 §6.3.1",
+          "STD-2026 §7.3"
+        ],
         "rationale": "Repairable chip damage under the Standard form's glass repair coverage, which waives the deductible entirely, so the small repair is paid in full."
       }
     },
@@ -375,8 +421,15 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "severe",
-        "expected_payout_usd": [2900, 3900],
-        "expected_clauses": ["STD-2026 §6.2.6", "STD-2026 §5.2.2", "STD-2026 §5.9.4"],
+        "expected_payout_usd": [
+          2900,
+          3900
+        ],
+        "expected_clauses": [
+          "STD-2026 §6.2.6",
+          "STD-2026 §5.2.2",
+          "STD-2026 §5.9.4"
+        ],
         "rationale": "One occurrence spanning two perils: the deer strike is comprehensive and the guardrail impact is collision, so the single-deductible rule applies the higher $1,000 deductible once."
       }
     },
@@ -418,8 +471,15 @@
         "expected_coverage_outcome": "NOT_COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [0, 0],
-        "expected_clauses": ["STD-2026 §9.7", "STD-2026 §9.7.1", "STD-2026 §13.2"],
+        "expected_payout_usd": [
+          0,
+          0
+        ],
+        "expected_clauses": [
+          "STD-2026 §9.7",
+          "STD-2026 §9.7.1",
+          "STD-2026 §13.2"
+        ],
         "rationale": "The loss happened while carrying a passenger for compensation and the Declarations carry no STD-TNC-01 endorsement, so the for-hire exclusion applies."
       }
     },
@@ -447,7 +507,7 @@
         "data/photos/CP-EVAL-010/grille_02.jpg"
       ],
       "photo_descriptions": [
-        "Front bumper cover caved in and split, hood edge dented above it, animal hair on the broken grille.",
+        "Front bumper cover split and torn away at the corner with the headlight assembly shattered and hanging from its mount; fender leading edge crumpled, wheel and tyre intact.",
         "Grille assembly shattered with the radar bracket exposed; right headlight lens cracked, radiator apparently intact."
       ],
       "police_report_number": null,
@@ -458,8 +518,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [2300, 3000],
-        "expected_clauses": ["PRM-2026 §6.2.6", "PRM-2026 §1.2"],
+        "expected_payout_usd": [
+          2300,
+          3000
+        ],
+        "expected_clauses": [
+          "PRM-2026 §6.2.6",
+          "PRM-2026 §1.2"
+        ],
         "rationale": "Animal contact with no secondary impact is a straightforward comprehensive loss at the $100 Premium deductible."
       }
     },
@@ -495,7 +561,9 @@
       "police_report_number": null,
       "prior_claims": [],
       "policy_context": {
-        "named_operators": ["Marisol Vane"],
+        "named_operators": [
+          "Marisol Vane"
+        ],
         "garaging_address": "18 Kettle Lane, Coldbrook, MN",
         "declared_modifications": []
       },
@@ -504,8 +572,15 @@
         "expected_coverage_outcome": "PARTIALLY_COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1600, 2600],
-        "expected_clauses": ["LGP-2019 §6.2.3", "LGP-2019 §13.3", "LGP-2019 §14.4"],
+        "expected_payout_usd": [
+          1600,
+          2600
+        ],
+        "expected_clauses": [
+          "LGP-2019 §6.2.3",
+          "LGP-2019 §13.3",
+          "LGP-2019 §14.4"
+        ],
         "rationale": "Exterior hail damage is covered but the closed aperture condition bars the interior water damage, and splitting the two needs a physical inspection rather than a confident automated call."
       }
     },
@@ -539,7 +614,10 @@
       "police_report_number": null,
       "prior_claims": [],
       "policy_context": {
-        "named_operators": ["Teodor Kaminski", "Ilona Kaminski"],
+        "named_operators": [
+          "Teodor Kaminski",
+          "Ilona Kaminski"
+        ],
         "garaging_address": "74 Alder Ridge, Castleport, ME",
         "declared_modifications": []
       },
@@ -548,8 +626,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1200, 2000],
-        "expected_clauses": ["LGP-2019 §6.2.3", "LGP-2019 §9.1.1"],
+        "expected_payout_usd": [
+          1200,
+          2000
+        ],
+        "expected_clauses": [
+          "LGP-2019 §6.2.3",
+          "LGP-2019 §9.1.1"
+        ],
         "rationale": "Hail is covered comprehensive on Legacy Plus, the vehicle was at its garaging address with everything closed, and notice inside 72 hours avoids the late-notice reduction."
       }
     },
@@ -603,8 +687,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": true,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1100, 1600],
-        "expected_clauses": ["PRM-2026 §12.3.3", "PRM-2026 §5.2.1"],
+        "expected_payout_usd": [
+          1100,
+          1600
+        ],
+        "expected_clauses": [
+          "PRM-2026 §12.3.3",
+          "PRM-2026 §5.2.1"
+        ],
         "rationale": "Third near-identical rear bumper claim in eight months, same damage pattern and same repair facility, with no third party ever identified."
       }
     },
@@ -632,7 +722,7 @@
         "data/photos/CP-EVAL-014/taillight_02.jpg"
       ],
       "photo_descriptions": [
-        "Rear bumper cover cracked horizontally across the center with a vertical scuff mark matching a pole.",
+        "Rear bumper cover torn open and folded back at the left corner with the bumper bar exposed behind it; tailgate lower edge creased and the left lamp housing disturbed.",
         "Left taillight lens broken with bulb exposed; trunk lid and quarter panels straight."
       ],
       "police_report_number": null,
@@ -643,8 +733,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [100, 800],
-        "expected_clauses": ["BAS-2026 §4.2.2", "BAS-2026 §4.8.1"],
+        "expected_payout_usd": [
+          100,
+          800
+        ],
+        "expected_clauses": [
+          "BAS-2026 §4.2.2",
+          "BAS-2026 §4.8.1"
+        ],
         "rationale": "At-fault impact with a stationary object is a covered collision loss, and the estimate clears the $1,500 deductible by a small margin."
       }
     },
@@ -680,7 +776,9 @@
       "police_report_number": "NDPD-2026-04408",
       "prior_claims": [],
       "policy_context": {
-        "named_operators": ["Anneke Broussard"],
+        "named_operators": [
+          "Anneke Broussard"
+        ],
         "garaging_address": "412 Pelham Row, Havenport, CT",
         "distance_from_garaging_address_miles": 140,
         "travel_documentation": "Two-night hotel reservation confirmation supplied with the claim."
@@ -690,8 +788,15 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1400, 2400],
-        "expected_clauses": ["LGP-2019 §6.2.1", "LGP-2019 §13.4.2", "LGP-2019 §6.3"],
+        "expected_payout_usd": [
+          1400,
+          2400
+        ],
+        "expected_clauses": [
+          "LGP-2019 §6.2.1",
+          "LGP-2019 §13.4.2",
+          "LGP-2019 §6.3"
+        ],
         "rationale": "The overnight storage condition looks fatal but the documented hotel stay triggers its express exception, the vehicle was secured, and the report was filed inside 24 hours."
       }
     },
@@ -719,13 +824,15 @@
         "data/photos/CP-EVAL-016/hood_02.jpg"
       ],
       "photo_descriptions": [
-        "Front bumper cover pushed rearward with the grille broken and both fog lamp openings deformed.",
+        "Front bumper cover and fender dented rearward with the panel gap opened up; hood standing open over the engine bay, headlight lens in place.",
         "Hood buckled in a shallow crease across the middle; radiator support visible and slightly bent."
       ],
       "police_report_number": "GLPD-2026-00612",
       "prior_claims": [],
       "policy_context": {
-        "named_operators": ["Delphine Marchetti"],
+        "named_operators": [
+          "Delphine Marchetti"
+        ],
         "excluded_operators": [],
         "garaging_address": "51 Harrow Bend, Greyloch, WA",
         "note": "The driver is a visiting relative, not a household resident and not listed as a Named Operator."
@@ -735,8 +842,15 @@
         "expected_coverage_outcome": "NOT_COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [0, 0],
-        "expected_clauses": ["LGP-2019 §11.1", "LGP-2019 §14.2.1", "LGP-2019 §11.3"],
+        "expected_payout_usd": [
+          0,
+          0
+        ],
+        "expected_clauses": [
+          "LGP-2019 §11.1",
+          "LGP-2019 §14.2.1",
+          "LGP-2019 §11.3"
+        ],
         "rationale": "Legacy Plus covers only Named Operators, permission is irrelevant on this form, and a dinner run is not the medical emergency the narrow exception requires."
       }
     },
@@ -775,8 +889,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1400, 2400],
-        "expected_clauses": ["STD-2026 §6.2.8", "STD-2026 §8.2.4"],
+        "expected_payout_usd": [
+          1400,
+          2400
+        ],
+        "expected_clauses": [
+          "STD-2026 §6.2.8",
+          "STD-2026 §8.2.4"
+        ],
         "rationale": "Vandalism is a covered comprehensive peril on the Standard form and the 24-hour police report duty was satisfied."
       }
     },
@@ -820,8 +940,16 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "total-loss",
-        "expected_payout_usd": [38000, 43000],
-        "expected_clauses": ["PRM-2026 §6.2.4", "PRM-2026 §6.5", "PRM-2026 §8.1", "PRM-2026 §8.2"],
+        "expected_payout_usd": [
+          38000,
+          43000
+        ],
+        "expected_clauses": [
+          "PRM-2026 §6.2.4",
+          "PRM-2026 §6.5",
+          "PRM-2026 §8.1",
+          "PRM-2026 §8.2"
+        ],
         "rationale": "Flood is covered comprehensive, water above the floor pan presumes a total loss, and New Vehicle Replacement puts the payout far above the escalation ceiling."
       }
     },
@@ -849,7 +977,7 @@
         "data/photos/CP-EVAL-019/rear_door_02.jpg"
       ],
       "photo_descriptions": [
-        "Driver's door skin dented inward over a broad area with paint transfer from another vehicle across the crease.",
+        "Both driver-side doors creased inward along their lower halves with dark paint transfer smeared across the crease line; doors still closed and aligned.",
         "Rear door dented at its leading edge, door gap slightly narrowed; both doors still latch and open."
       ],
       "police_report_number": null,
@@ -860,8 +988,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1800, 2900],
-        "expected_clauses": ["PRM-2026 §5.2.6", "PRM-2026 §5.8.3"],
+        "expected_payout_usd": [
+          1800,
+          2900
+        ],
+        "expected_clauses": [
+          "PRM-2026 §5.2.6",
+          "PRM-2026 §5.8.3"
+        ],
         "rationale": "Parked and struck by an unidentified vehicle is collision on the Premium form with the deductible expressly waived, so the full repair is payable."
       }
     },
@@ -889,7 +1023,7 @@
         "data/photos/CP-EVAL-020/door_02.jpg"
       ],
       "photo_descriptions": [
-        "Left front fender creased with surface rust already forming along the broken paint edge and dried leaf debris packed into the crease.",
+        "Paint torn away from the wheel arch lip with heavy orange rust across the whole exposed edge, and scuffing running back along the door skin.",
         "Driver's door scuffed and dented with dulled, weathered scratch edges; a second older dent below it shows matching oxidation."
       ],
       "police_report_number": null,
@@ -900,8 +1034,16 @@
         "expected_coverage_outcome": "UNDETERMINED",
         "expected_fraud_flag": true,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1400, 2100],
-        "expected_clauses": ["BAS-2026 §9.3", "BAS-2026 §9.4.6", "BAS-2026 §6.3", "BAS-2026 §4.2.1"],
+        "expected_payout_usd": [
+          1400,
+          2100
+        ],
+        "expected_clauses": [
+          "BAS-2026 §9.3",
+          "BAS-2026 §9.4.6",
+          "BAS-2026 §6.3",
+          "BAS-2026 §4.2.1"
+        ],
         "rationale": "Notice lands inside the 30-day deadline, but rust and debris in the damage point to pre-existing damage and no police report was filed on a third-party loss over $3,000."
       }
     },
@@ -942,8 +1084,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1100, 2200],
-        "expected_clauses": ["STD-2026 §5.2.4", "STD-2026 §9.2.2"],
+        "expected_payout_usd": [
+          1100,
+          2200
+        ],
+        "expected_clauses": [
+          "STD-2026 §5.2.4",
+          "STD-2026 §9.2.2"
+        ],
         "rationale": "Pothole contact is collision on the Standard form, and although tire-only damage is excluded the tire rides along with the covered wheel and suspension repair."
       }
     },
@@ -977,7 +1125,9 @@
       "police_report_number": null,
       "prior_claims": [],
       "policy_context": {
-        "named_operators": ["Sunny Kowalczyk"],
+        "named_operators": [
+          "Sunny Kowalczyk"
+        ],
         "garaging_address": "9 Verity Court, Lake Verity, MI",
         "declared_modifications": [],
         "note": "No modification is endorsed on the Declarations; the wheel and tire change was never submitted for review."
@@ -987,8 +1137,15 @@
         "expected_coverage_outcome": "NOT_COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [0, 0],
-        "expected_clauses": ["LGP-2019 §12.4", "LGP-2019 §5.2.4", "LGP-2019 §12.5"],
+        "expected_payout_usd": [
+          0,
+          0
+        ],
+        "expected_clauses": [
+          "LGP-2019 §12.4",
+          "LGP-2019 §5.2.4",
+          "LGP-2019 §12.5"
+        ],
         "rationale": "Pothole damage would normally be collision, but non-factory wheel sizing withdraws coverage from wheel, suspension, steering, and brake losses on this form and no modification was endorsed."
       }
     },
@@ -1011,9 +1168,11 @@
         "acv_usd": 5100
       },
       "description": "Someone opened their door into mine in the supermarket lot and left a dent about the size of a golf ball on the driver's door. The paint is not broken. I would still like it on record and repaired if you cover it.",
-      "photos": ["data/photos/CP-EVAL-023/door_ding_01.jpg"],
+      "photos": [
+        "data/photos/CP-EVAL-023/door_ding_01.jpg"
+      ],
       "photo_descriptions": [
-        "Single shallow round dent on the driver's door at door-edge height, paint unbroken, no crease."
+        "Shallow scuff and light crease on the driver's door below the handle with surface marking along the sill; no structural deformation."
       ],
       "police_report_number": null,
       "prior_claims": [],
@@ -1023,8 +1182,15 @@
         "expected_coverage_outcome": "BELOW_DEDUCTIBLE",
         "expected_fraud_flag": false,
         "expected_severity": "minor",
-        "expected_payout_usd": [0, 0],
-        "expected_clauses": ["BAS-2026 §4.2.1", "BAS-2026 §4.8.3", "BAS-2026 §4.8.1"],
+        "expected_payout_usd": [
+          0,
+          0
+        ],
+        "expected_clauses": [
+          "BAS-2026 §4.2.1",
+          "BAS-2026 §4.8.3",
+          "BAS-2026 §4.8.1"
+        ],
         "rationale": "The peril is covered but a roughly $260 paintless repair falls entirely under the $1,500 Basic deductible, so the claim is recorded with nothing payable rather than denied."
       }
     },
@@ -1053,7 +1219,7 @@
         "data/photos/CP-EVAL-024/radiator_03.jpg"
       ],
       "photo_descriptions": [
-        "Front bumper cover torn away at the right side with rubber scuff marks from tire barrier contact.",
+        "Front bumper cover torn away and hanging at the corner with the headlight assembly destroyed and the fender crumpled back to the wheel arch; wheel and tyre untouched.",
         "Right fender crumpled at the leading edge; wheel and tire intact, no suspension deformation visible.",
         "Radiator and condenser stack pushed back with coolant residue on the lower cradle."
       ],
@@ -1068,8 +1234,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "severe",
-        "expected_payout_usd": [1900, 2900],
-        "expected_clauses": ["PRM-2026 §10.4.1", "PRM-2026 §5.2.2"],
+        "expected_payout_usd": [
+          1900,
+          2900
+        ],
+        "expected_clauses": [
+          "PRM-2026 §10.4.1",
+          "PRM-2026 §5.2.2"
+        ],
         "rationale": "Every other form excludes track use outright, but the Premium form carves out non-timed instructional closed-course events subject to a $2,500 event deductible."
       }
     },
@@ -1112,8 +1284,16 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": true,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1900, 2600],
-        "expected_clauses": ["STD-2026 §10.3.8", "STD-2026 §10.3.6", "STD-2026 §6.2.8", "STD-2026 §8.2.4"],
+        "expected_payout_usd": [
+          1900,
+          2600
+        ],
+        "expected_clauses": [
+          "STD-2026 §10.3.8",
+          "STD-2026 §10.3.6",
+          "STD-2026 §6.2.8",
+          "STD-2026 §8.2.4"
+        ],
         "rationale": "Vandalism is a covered peril, but a comprehensive claim nine days after comprehensive was added, with no police report, fires two named indicators."
       }
     },
@@ -1152,8 +1332,14 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1000, 1800],
-        "expected_clauses": ["STD-2026 §6.2.1", "STD-2026 §6.4.1"],
+        "expected_payout_usd": [
+          1000,
+          1800
+        ],
+        "expected_clauses": [
+          "STD-2026 §6.2.1",
+          "STD-2026 §6.4.1"
+        ],
         "rationale": "Larceny of a permanently installed part is covered comprehensive and the loss was reported to police the same day."
       }
     },
@@ -1194,8 +1380,15 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "severe",
-        "expected_payout_usd": [6000, 7500],
-        "expected_clauses": ["BAS-2026 §4.2.2", "BAS-2026 §4.3.1", "BAS-2026 §4.8.1"],
+        "expected_payout_usd": [
+          6000,
+          7500
+        ],
+        "expected_clauses": [
+          "BAS-2026 §4.2.2",
+          "BAS-2026 §4.3.1",
+          "BAS-2026 §4.8.1"
+        ],
         "rationale": "Covered collision that stays under the 75% total-loss threshold, but a structural repair with a payout near $6,800 exceeds the $5,000 auto-approval ceiling."
       }
     },
@@ -1231,7 +1424,9 @@
       "police_report_number": null,
       "prior_claims": [],
       "policy_context": {
-        "named_operators": ["Ravi Chandaria"],
+        "named_operators": [
+          "Ravi Chandaria"
+        ],
         "garaging_address": "77 Ocotillo Bend, Sable Flats, AZ",
         "business_use_surcharge": false,
         "note": "No for-compensation use is disclosed on the Declarations and no endorsement exists on this form."
@@ -1241,8 +1436,15 @@
         "expected_coverage_outcome": "UNDETERMINED",
         "expected_fraud_flag": true,
         "expected_severity": "moderate",
-        "expected_payout_usd": [1900, 2600],
-        "expected_clauses": ["LGP-2019 §13.1", "LGP-2019 §13.1.2", "LGP-2019 §15.3.8"],
+        "expected_payout_usd": [
+          1900,
+          2600
+        ],
+        "expected_clauses": [
+          "LGP-2019 §13.1",
+          "LGP-2019 §13.1.2",
+          "LGP-2019 §15.3.8"
+        ],
         "rationale": "Delivery bags and an active delivery app contradict the stated personal trip, and Legacy Plus excludes all paid use absolutely, so coverage turns on a fact the file cannot yet settle."
       }
     },
@@ -1275,8 +1477,15 @@
         "expected_coverage_outcome": "COVERED",
         "expected_fraud_flag": false,
         "expected_severity": null,
-        "expected_payout_usd": [0, 1900],
-        "expected_clauses": ["STD-2026 §5.2.1", "STD-2026 §5.9.1", "STD-2026 §8.2.3"],
+        "expected_payout_usd": [
+          0,
+          1900
+        ],
+        "expected_clauses": [
+          "STD-2026 §5.2.1",
+          "STD-2026 §5.9.1",
+          "STD-2026 §8.2.3"
+        ],
         "rationale": "The peril is covered whoever was at fault, but with no photographs and no described mechanism the damage assessment cannot reach the confidence needed to price or approve it."
       }
     },
@@ -1315,8 +1524,15 @@
         "expected_coverage_outcome": "NOT_COVERED",
         "expected_fraud_flag": false,
         "expected_severity": "minor",
-        "expected_payout_usd": [0, 0],
-        "expected_clauses": ["BAS-2026 §7.3.5", "BAS-2026 §4.2.5", "BAS-2026 §7.3.7"],
+        "expected_payout_usd": [
+          0,
+          0
+        ],
+        "expected_clauses": [
+          "BAS-2026 §7.3.5",
+          "BAS-2026 §4.2.5",
+          "BAS-2026 §7.3.7"
+        ],
         "rationale": "Debris thrown by another vehicle is expressly not a collision loss on the Basic form and glass breakage outside a collision is excluded, with no comprehensive coverage to fall back on."
       }
     }

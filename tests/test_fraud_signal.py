@@ -652,6 +652,9 @@ def test_the_agent_never_denies_a_claim(dataset: EvalDataset, collection) -> Non
         "duplicate_claim_ids",
         "narrative",
         "confidence",
+        # Says whether the consistency pass ran, not what it concluded. The adjudicator
+        # escalates on a false, which is still not this agent denying anyone.
+        "consistency_pass_ran",
     }
 
 

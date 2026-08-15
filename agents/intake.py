@@ -65,6 +65,7 @@ EXTRACTION_TOOL: dict[str, Any] = {
     ),
     "input_schema": {
         "type": "object",
+        "additionalProperties": False,
         "properties": {
             "peril_claimed": {
                 "type": "string",

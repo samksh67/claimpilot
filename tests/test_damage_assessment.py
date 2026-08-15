@@ -248,7 +248,9 @@ def test_a_missing_file_falls_back_to_its_caption(dataset: EvalDataset) -> None:
     assert caption in text_of(client)
     assert report.assessment_basis is AssessmentBasis.DESCRIPTION_ONLY
     assert report.severity is Severity.MODERATE, "captions are evidence; this is not unverified"
-    assert report.confidence == pytest.approx(0.88)
+    # Both scripted lines are held at 0.9, so the cost-weighted confidence is 0.9 whatever
+    # the weights come to — a missing file costs nothing when its caption stands in.
+    assert report.confidence == pytest.approx(0.9)
     assert report.requires_human_review is False
 
 
@@ -659,3 +661,162 @@ def test_the_catalogue_is_the_only_vocabulary_offered() -> None:
     assert set(ids) == {entry.id for entry in TABLE.catalogue}
     assert "total_loss_vehicle" not in ids, "a settlement is not something a photograph shows"
     assert "confidence" in schema["required"]
+
+
+# --------------------------------------------------------------------------------------
+# Double-counted lines and weighted confidence
+# --------------------------------------------------------------------------------------
+
+
+def test_a_panel_line_billed_on_top_of_its_aggregate_is_dropped(
+    dataset: EvalDataset, sample_photos: list[Path]
+) -> None:
+    """Hail is priced once, not once per panel.
+
+    Asked to price a hail claim the appraisal pass returns the multi-panel line and then,
+    having correctly noticed which panels were dimpled, adds those panels as their own
+    lines. The catalogue says the aggregate already includes them, so the estimate keeps
+    the aggregate and drops the rest — on the eval set this was the difference between a
+    $1,500 hail claim and a $7,292 one.
+    """
+    claim = claim_with_photos(dataset, sample_photos)
+    client = stub(
+        assessment(
+            observations=[
+                observation("hail_damage_multi_panel"),
+                observation("hood_dent_pdr", severity="minor"),
+                observation("roof_panel_damage"),
+            ]
+        )
+    )
+
+    report = assess_damage(claim, client=client, table=TABLE)
+
+    assert [item.damage_type_id for item in report.items] == ["hail_damage_multi_panel"]
+    assert "hood_dent_pdr" in (report.items[0].notes or "")
+    assert "roof_panel_damage" in (report.items[0].notes or "")
+
+
+def test_panel_lines_survive_when_no_aggregate_was_billed(
+    dataset: EvalDataset, sample_photos: list[Path]
+) -> None:
+    """The rule only fires against an aggregate actually on the estimate."""
+    claim = claim_with_photos(dataset, sample_photos)
+    client = stub(
+        assessment(
+            observations=[
+                observation("hood_dent_pdr", severity="minor"),
+                observation("roof_panel_damage"),
+            ]
+        )
+    )
+
+    report = assess_damage(claim, client=client, table=TABLE)
+
+    assert [item.damage_type_id for item in report.items] == [
+        "hood_dent_pdr",
+        "roof_panel_damage",
+    ]
+
+
+def test_confidence_is_weighted_by_what_each_line_is_worth(
+    dataset: EvalDataset, sample_photos: list[Path]
+) -> None:
+    """Doubt about a cheap line costs a little; doubt about the expensive one costs a lot.
+
+    The model's own overall figure is ignored — across the eval set it sat between 0.45
+    and 0.65 on every claim regardless of the evidence, which put the whole book under the
+    0.75 automation floor and stopped the floor discriminating at all.
+    """
+    claim = claim_with_photos(dataset, sample_photos)
+    client = stub(
+        assessment(
+            observations=[
+                # ~$1,000 line held firmly, ~$400 line barely held at all.
+                observation("rear_bumper_cover_replace", confidence=0.9),
+                observation("taillight_assembly_replace", severity="minor", confidence=0.2),
+            ],
+            confidence=0.55,
+        )
+    )
+
+    report = assess_damage(claim, client=client, table=TABLE)
+
+    assert report.confidence > 0.7, "the cheap uncertain line must not sink the estimate"
+    assert report.confidence < 0.9, "but it must cost something"
+    assert "0.55" in (report.notes or ""), "the model's own figure stays on the record"
+
+
+def test_an_estimate_with_no_priced_lines_keeps_the_models_own_confidence(
+    dataset: EvalDataset, sample_photos: list[Path]
+) -> None:
+    """With nothing to weight there is nothing to weight it by."""
+    claim = claim_with_photos(dataset, sample_photos)
+    client = stub(assessment(observations=[], overall_severity="minor", confidence=0.4))
+
+    report = assess_damage(claim, client=client, table=TABLE)
+
+    assert report.items == []
+    assert report.confidence == pytest.approx(0.4)
+
+
+def test_every_tool_schema_forbids_fields_the_parser_would_reject() -> None:
+    """The contract the model is given must match the one the parser enforces.
+
+    Every internal model is strict, so an invented field is a validation error and a burnt
+    retry. On the eval set the fraud pass kept adding a `strength_note` nobody asked for.
+    """
+    schema = build_tool(TABLE)["input_schema"]
+
+    assert schema["additionalProperties"] is False
+    assert schema["properties"]["observations"]["items"]["additionalProperties"] is False
+
+
+def test_the_same_damage_type_listed_twice_is_priced_once(
+    dataset: EvalDataset, sample_photos: list[Path]
+) -> None:
+    """One dented door is one line, however many photographs show it.
+
+    CP-EVAL-019 came back with `door_dent_pdr` twice and paid for both. The catalogue row
+    is the unit of pricing, so a repeated id is a duplicate reading rather than a second
+    repair.
+    """
+    claim = claim_with_photos(dataset, sample_photos)
+    client = stub(
+        assessment(
+            observations=[
+                observation("door_dent_pdr", severity="minor", confidence=0.75),
+                observation("door_dent_pdr", severity="minor", confidence=0.55),
+            ]
+        )
+    )
+
+    report = assess_damage(claim, client=client, table=TABLE)
+
+    assert [item.damage_type_id for item in report.items] == ["door_dent_pdr"]
+    assert report.items[0].confidence == pytest.approx(0.55), "the doubt survives the merge"
+    assert "listed this line twice" in (report.items[0].notes or "")
+    priced = TABLE.price_line(TABLE.by_id["door_dent_pdr"], Severity.MINOR)
+    assert report.estimated_repair_cost.high_usd == priced.high_usd, "not billed twice"
+
+
+def test_a_merged_duplicate_keeps_the_worse_severity(
+    dataset: EvalDataset, sample_photos: list[Path]
+) -> None:
+    """Two readings of one panel resolve to the more serious of them, priced accordingly."""
+    claim = claim_with_photos(dataset, sample_photos)
+    client = stub(
+        assessment(
+            observations=[
+                observation("roof_panel_damage", severity="moderate"),
+                observation("roof_panel_damage", severity="severe"),
+            ]
+        )
+    )
+
+    report = assess_damage(claim, client=client, table=TABLE)
+
+    (item,) = report.items
+    assert item.severity is Severity.SEVERE
+    roof = TABLE.by_id["roof_panel_damage"]
+    assert item.estimated_cost == TABLE.price_line(roof, Severity.SEVERE)

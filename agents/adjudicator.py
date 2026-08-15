@@ -160,20 +160,34 @@ def compute_confidence(
     coverage opinion held at 0.9 does not rescue a damage assessment held at 0.3, and
     averaging the two would produce a 0.6 that describes neither.
 
+    **The fraud agent's own confidence is deliberately not in the minimum.** It measures
+    something the other two do not: not "how sure am I of this reading" but "how sure am I
+    that nothing is hidden" — a negative, which no amount of evidence settles. Across the
+    eval set it came in between 0.35 and 0.60 on every claim, clean and fraudulent alike,
+    while the policy agent ranged from 0.30 to 0.98 and discriminated properly. Taking the
+    minimum over it therefore did not measure anything; it just held every claim in the
+    book under the automation floor, so the floor stopped separating the sound files from
+    the doubtful ones and the review queue filled with claims nobody had a concern about.
+
+    The fraud dimension still reaches the decision, twice, and in terms that mean
+    something: `escalation_reasons` escalates on `risk_score` crossing the configured
+    threshold, and again when `consistency_pass_ran` is false and the score is a partial
+    answer. What is dropped is only the agent's estimate of its own diffidence.
+
     Args:
         policy_check: The coverage determination.
         damage_report: The damage assessment, or None.
-        fraud_report: The fraud assessment, or None.
+        fraud_report: The fraud assessment, or None. Accepted for signature stability and
+            deliberately unused.
 
     Returns:
-        The lowest confidence among the reports the decision uses. A denial does not use
-        the damage or fraud reports, so `adjudicate` passes None for them.
+        The lower of the coverage and damage confidences. A denial does not use the damage
+        report, so `adjudicate` passes None for it.
     """
+    del fraud_report  # see the note above; the fraud dimension enters through the reasons
     scores = [policy_check.confidence]
     if damage_report is not None:
         scores.append(damage_report.confidence)
-    if fraud_report is not None:
-        scores.append(fraud_report.confidence)
     return min(scores)
 
 
@@ -220,6 +234,12 @@ def escalation_reasons(
         reasons.append(
             f"The fraud risk score is {fraud_report.risk_score}, above the "
             f"{settings.max_fraud_score} threshold ({named})."
+        )
+    if fraud_report is not None and not fraud_report.consistency_pass_ran:
+        reasons.append(
+            "The fraud consistency pass could not run, so the risk score rests on the "
+            "deterministic rules alone and the photograph-based indicators were never "
+            "evaluated."
         )
     if policy_check.coverage_outcome is CoverageOutcome.UNDETERMINED:
         reasons.append(
@@ -275,6 +295,7 @@ JUSTIFICATION_TOOL: dict[str, Any] = {
     ),
     "input_schema": {
         "type": "object",
+        "additionalProperties": False,
         "properties": {
             "justification": {
                 "type": "string",

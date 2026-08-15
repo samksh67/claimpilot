@@ -585,7 +585,25 @@ class FraudReport(StrictModel):
     signals: list[FraudSignal] = Field(default_factory=list)
     duplicate_claim_ids: list[str] = Field(default_factory=list)
     narrative: str = Field(min_length=1)
-    confidence: float = Field(ge=0, le=1)
+    confidence: float = Field(
+        ge=0,
+        le=1,
+        description=(
+            "How sure the agent is of its own reading. Deliberately not folded into the "
+            "decision's confidence — see `adjudicator.compute_confidence`. The fraud "
+            "dimension reaches the decision through `risk_score` and "
+            "`consistency_pass_ran` instead."
+        ),
+    )
+    consistency_pass_ran: bool = Field(
+        default=True,
+        description=(
+            "False when the model-side consistency pass could not run and only the "
+            "deterministic rules were applied. Half the indicators in every policy form "
+            "need the pass, so a score produced without it answers a smaller question "
+            "than the one that was asked, and the claim goes to a human."
+        ),
+    )
 
     @model_validator(mode="after")
     def _check_score_is_explained(self) -> Self:

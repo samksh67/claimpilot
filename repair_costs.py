@@ -91,6 +91,13 @@ class DamageType(StrictModel):
     refinish_hours: tuple[float, float]
     panels_refinished: int = Field(ge=0)
     typical_total_usd: CostRange
+    supersedes: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Ids this row already includes. A multi-panel row prices the panels it covers, "
+            "so billing those panels again on the same estimate double-counts them."
+        ),
+    )
     notes: str | None = None
 
     @model_validator(mode="after")
@@ -381,15 +388,20 @@ def render_catalogue(table: RepairCostTable) -> str:
         table: The loaded table.
 
     Returns:
-        One line per damage type: id, severities it can appear at, area, and label.
+        One line per damage type: id, severities it can appear at, area, label, and — for
+        the aggregate rows — what that row already includes, so the appraisal pass can see
+        that adding the panel underneath it would bill the same panel twice.
     """
     lines = []
     for damage_type in table.catalogue:
         bands = "/".join(band.value for band in damage_type.bands)
-        lines.append(
+        line = (
             f"- {damage_type.id} [{bands}] ({damage_type.area}, "
             f"{damage_type.repair_or_replace.value}): {damage_type.label}"
         )
+        if damage_type.supersedes:
+            line += f" — ALREADY INCLUDES: {', '.join(damage_type.supersedes)}"
+        lines.append(line)
     return "\n".join(lines)
 
 

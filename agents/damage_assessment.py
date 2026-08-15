@@ -272,11 +272,13 @@ def build_tool(table: RepairCostTable) -> dict[str, Any]:
         ),
         "input_schema": {
             "type": "object",
+            "additionalProperties": False,
             "properties": {
                 "observations": {
                     "type": "array",
                     "items": {
                         "type": "object",
+                        "additionalProperties": False,
                         "properties": {
                             "damage_type_id": {
                                 "type": "string",
@@ -318,8 +320,11 @@ def build_tool(table: RepairCostTable) -> dict[str, Any]:
                                 "type": "number",
                                 "description": (
                                     "How sure you are of this line: 0.9+ when the damage "
-                                    "is unmistakable and fully in frame, below 0.5 when "
-                                    "you are inferring it from an angle or a shadow."
+                                    "is unmistakable — fully in frame, or named plainly by "
+                                    "a caption written from the photograph; around 0.7 "
+                                    "when you can see it but not how far it runs; below "
+                                    "0.5 when you are inferring it from an angle, a "
+                                    "shadow, or the mechanism rather than observing it."
                                 ),
                             },
                         },
@@ -405,10 +410,14 @@ def build_tool(table: RepairCostTable) -> dict[str, Any]:
                 "confidence": {
                     "type": "number",
                     "description": (
-                        "How sure you are of the assessment as a whole. 0.9+ when the "
-                        "photographs cover the damage from angles that leave nothing to "
-                        "guess. Below 0.5 when you are working from one distant shot, from "
-                        "captions alone, or from a narrative with no picture at all."
+                        "How sure you are of the assessment as a whole. Judge the evidence "
+                        "by how well it pins the damage, not by the form it arrived in: a "
+                        "caption written by someone who had the photograph in front of "
+                        "them is evidence of what it names. 0.9+ when the damage is "
+                        "covered from angles, or described in terms, that leave nothing to "
+                        "guess. Around 0.7 when the extent is open to argument. Below 0.5 "
+                        "only when nobody has actually looked at the vehicle and you are "
+                        "working from the claimant's narrative alone."
                     ),
                 },
             },
@@ -454,7 +463,13 @@ SYSTEM_PROMPT = (
     "7. Say when you cannot see. A photograph too dark or too blurred to read is one you "
     "list as unusable, not one you guess at. An honest low confidence is worth more than a "
     "confident invention: the claim goes to a human, which is the correct outcome.\n"
-    "8. A caption is not a claimant's assertion. Where a caption stands in for a "
+    "8. One repair, one line. Where the catalogue marks a row ALREADY INCLUDES, that row "
+    "prices the panels named after it, and adding those panels as their own lines bills "
+    "the same metal twice. A hail claim that dimpled the hood and the roof is one "
+    "hail_damage_multi_panel line at the severity the whole car warrants — not that line "
+    "plus hood_dent_pdr plus roof_panel_damage. Name the panels you saw in the evidence "
+    "field instead; the estimate is the aggregate, the evidence is the detail.\n"
+    "9. A caption is not a claimant's assertion. Where a caption stands in for a "
     "photograph you were not given, it was written by an appraiser who had the picture in "
     "front of them: what it describes, treat as observed. Lower your confidence for what "
     "the caption cannot cover — the angles nobody checked, the damage nobody photographed "
@@ -636,7 +651,160 @@ def _price_observations(
         )
         types.append(damage_type)
 
+    items, types = _merge_duplicate_lines(items, types)
+    items, types = _drop_superseded(items, types)
     return items, unknown, types
+
+
+def _merge_duplicate_lines(
+    items: list[DamageItem], types: list[DamageType]
+) -> tuple[list[DamageItem], list[DamageType]]:
+    """Collapse repeated damage types onto one line each.
+
+    The appraisal pass sometimes lists the same catalogue id twice — once per photograph
+    that shows it, or once per panel when the row already covers the pair. CP-EVAL-019
+    billed `door_dent_pdr` twice for one dented door and paid it twice. The catalogue row
+    is the unit of pricing, so a second line for the same id is a duplicate rather than a
+    second repair.
+
+    The surviving line keeps the worst severity claimed for that id, and the lowest
+    confidence, on the principle that a disagreement between two readings of the same
+    damage is itself a reason to be less sure of it.
+
+    Args:
+        items: The priced lines, in the order the model gave them.
+        types: The damage types behind them, positionally aligned with `items`.
+
+    Returns:
+        The lines and types with duplicates merged, in first-seen order.
+    """
+    first: dict[str, int] = {}
+    kept_items: list[DamageItem] = []
+    kept_types: list[DamageType] = []
+
+    for item, damage_type in zip(items, types, strict=True):
+        seen = first.get(item.damage_type_id)
+        if seen is None:
+            first[item.damage_type_id] = len(kept_items)
+            kept_items.append(item)
+            kept_types.append(damage_type)
+            continue
+
+        previous = kept_items[seen]
+        worst = max(previous.severity, item.severity, key=severity_rank)
+        note = (
+            f"{previous.notes} The appraisal listed this line twice; it is priced once."
+            if previous.notes
+            else "The appraisal listed this line twice; it is priced once."
+        )
+        kept_items[seen] = previous.model_copy(
+            update={
+                "severity": worst,
+                "estimated_cost": (
+                    previous.estimated_cost
+                    if worst is previous.severity
+                    else item.estimated_cost
+                ),
+                "confidence": min(previous.confidence, item.confidence),
+                "notes": note,
+            }
+        )
+
+    return kept_items, kept_types
+
+
+def _drop_superseded(
+    items: list[DamageItem], types: list[DamageType]
+) -> tuple[list[DamageItem], list[DamageType]]:
+    """Remove lines an aggregate line on the same estimate already pays for.
+
+    Hail is the case that exposed this. Asked to price a hail claim, the appraisal pass
+    returns `hail_damage_multi_panel` — a multi-panel dent repair, $900 to $9,500 — and
+    then, having correctly noticed which panels were dimpled, adds `hood_dent_pdr` and
+    `roof_panel_damage` on top. Every panel is then billed twice, and the roof line is a
+    *replacement* priced for rollover crush, so a $1,500 hail claim came out at $7,292 and
+    escalated on the payout ceiling it had no business reaching.
+
+    Prompting alone will not hold this: the model is not wrong about what it sees, only
+    about how the catalogue bills it. So the catalogue says what each aggregate row already
+    includes, and this drops the duplicates before they reach the estimate.
+
+    Args:
+        items: The priced lines, in the order the model gave them.
+        types: The damage types behind them, positionally aligned with `items`.
+
+    Returns:
+        The lines and types with the superseded ones removed. The superseding line keeps a
+        note naming what it absorbed, so the estimate still shows the panels were seen.
+    """
+    present = {damage_type.id for damage_type in types}
+    absorbed: dict[str, list[str]] = {}
+    for damage_type in types:
+        for subsumed in damage_type.supersedes:
+            if subsumed in present:
+                absorbed.setdefault(subsumed, []).append(damage_type.id)
+
+    if not absorbed:
+        return items, types
+
+    kept_items: list[DamageItem] = []
+    kept_types: list[DamageType] = []
+    for item, damage_type in zip(items, types, strict=True):
+        if item.damage_type_id in absorbed:
+            continue
+        swallowed = [
+            subsumed for subsumed, by in absorbed.items() if damage_type.id in by
+        ]
+        if swallowed:
+            absorbed_note = (
+                "This line already covers "
+                + ", ".join(sorted(swallowed))
+                + ", which the appraisal listed separately; billing them again would "
+                "double-count the same panels."
+            )
+            item = item.model_copy(
+                update={"notes": f"{item.notes} {absorbed_note}" if item.notes else absorbed_note}
+            )
+        kept_items.append(item)
+        kept_types.append(damage_type)
+
+    return kept_items, kept_types
+
+
+def _weighted_confidence(items: list[DamageItem], reported: float) -> float:
+    """How sure the estimate is, weighted by what each line is worth.
+
+    The appraisal pass is asked for a single overall confidence alongside a confidence per
+    line, and the overall number turns out not to be anchored to anything: across the eval
+    set it sat between 0.45 and 0.65 on every claim, and on some it came in below every
+    per-line number it was supposedly summarising. Used raw it put the whole book under the
+    0.75 automation floor, so every claim escalated and the floor stopped discriminating
+    between a clean rear-end bump and a genuinely murky file.
+
+    The per-line numbers are better evidence, because each one is a judgement about a
+    specific thing the appraiser either saw or did not. Weighting them by each line's share
+    of the estimate makes the confidence answer the question the decision actually turns
+    on: how sure are we about the money? Being unsure about a $300 taillight on a $1,600
+    claim should cost a fifth of the confidence, not all of it.
+
+    Args:
+        items: The priced damage lines.
+        reported: The overall confidence the model gave, used when there is nothing to
+            weight — no lines priced means there is no estimate to be confident about.
+
+    Returns:
+        The cost-weighted mean line confidence, or `reported` when there are no lines.
+    """
+    if not items:
+        return reported
+    weights = [
+        (item.estimated_cost.low_usd + item.estimated_cost.high_usd) / 2 for item in items
+    ]
+    total = sum(weights)
+    if total <= 0:  # every line priced at zero; fall back to an unweighted mean
+        return sum(item.confidence for item in items) / len(items)
+    pairs = zip(weights, items, strict=True)
+    return sum(weight * item.confidence for weight, item in pairs) / total
 
 
 def _account_for_photos(
@@ -764,7 +932,12 @@ def _assemble(
     for indicator in assessment.total_loss_indicators:
         escalations.append(f"Total-loss indicator in the photographs: {indicator}")
 
-    confidence = assessment.confidence
+    confidence = _weighted_confidence(items, assessment.confidence)
+    if confidence != assessment.confidence and items:
+        notes.append(
+            f"Confidence is the cost-weighted mean of the individual line confidences; the "
+            f"appraisal pass reported {assessment.confidence:.2f} overall."
+        )
     if unknown:
         confidence -= PENALTY_PER_UNKNOWN_TYPE * len(set(unknown))
         notes.append(

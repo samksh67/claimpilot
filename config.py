@@ -34,9 +34,19 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = Field(default=None, alias="ANTHROPIC_API_KEY")
     text_model: str = Field(default="claude-sonnet-5", alias="CLAIMPILOT_TEXT_MODEL")
     vision_model: str = Field(default="claude-sonnet-5", alias="CLAIMPILOT_VISION_MODEL")
+    # The SDK retries these itself, with backoff, before the agents see a failure. The
+    # agents' own two attempts are for a model that answered badly, which is a different
+    # problem and does not deserve a retry budget spent on dropped connections.
+    max_retries: int = Field(default=5, ge=0, alias="CLAIMPILOT_MAX_RETRIES")
+    request_timeout_s: float = Field(default=120.0, gt=0, alias="CLAIMPILOT_REQUEST_TIMEOUT")
 
     # --- Tracing ---
+    # `langfuse` traces to Langfuse and mirrors to logs/; `json` writes logs/ only; `off`
+    # disables tracing. Langfuse degrades to `json` on its own when the keys do not work.
     tracing: str = Field(default="json", alias="CLAIMPILOT_TRACING")
+    langfuse_public_key: SecretStr | None = Field(default=None, alias="LANGFUSE_PUBLIC_KEY")
+    langfuse_secret_key: SecretStr | None = Field(default=None, alias="LANGFUSE_SECRET_KEY")
+    langfuse_host: str = Field(default="https://cloud.langfuse.com", alias="LANGFUSE_HOST")
 
     # --- Local stores ---
     db_path: Path = Field(default=Path("data/claimpilot.db"), alias="CLAIMPILOT_DB_PATH")
@@ -48,6 +58,11 @@ class Settings(BaseSettings):
     min_confidence: float = Field(default=0.75, ge=0, le=1, alias="CLAIMPILOT_MIN_CONFIDENCE")
     max_auto_payout_usd: float = Field(default=5000.0, ge=0, alias="CLAIMPILOT_MAX_AUTO_PAYOUT")
     max_fraud_score: int = Field(default=40, ge=0, le=100, alias="CLAIMPILOT_MAX_FRAUD_SCORE")
+
+    @property
+    def tracing_mode(self) -> str:
+        """The tracing backend, with any inline `#` comment from `.env` stripped off."""
+        return self.tracing.split("#", 1)[0].strip().lower()
 
     def resolve(self, path: Path) -> Path:
         """Make a configured path absolute, relative to the repo root.

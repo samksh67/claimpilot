@@ -474,6 +474,7 @@ DETERMINATION_TOOL: dict[str, Any] = {
     ),
     "input_schema": {
         "type": "object",
+        "additionalProperties": False,
         "properties": {
             "peril": {
                 "type": "string",
@@ -518,6 +519,7 @@ DETERMINATION_TOOL: dict[str, Any] = {
                 "type": "array",
                 "items": {
                     "type": "object",
+                    "additionalProperties": False,
                     "properties": {
                         "clause": {"type": "string", "description": "e.g. '§9.7'"},
                         "why": {

@@ -65,6 +65,7 @@
       "refinish_hours": [2.0, 3.0],
       "panels_refinished": 1,
       "typical_total_usd": [640, 1650],
+      "supersedes": ["front_bumper_cover_scuff"],
       "notes": "Add parking sensor or radar bracket transfer when equipped; see front_adas_sensor_recalibration."
     },
     {
@@ -91,6 +92,7 @@
       "refinish_hours": [2.0, 3.0],
       "panels_refinished": 1,
       "typical_total_usd": [610, 1580],
+      "supersedes": ["rear_bumper_cover_scuff"],
       "notes": "Inspect the reinforcement bar and absorber; hidden damage is common here."
     },
     {
@@ -130,6 +132,7 @@
       "refinish_hours": [2.5, 4.0],
       "panels_refinished": 1,
       "typical_total_usd": [760, 2100],
+      "supersedes": ["hood_dent_pdr"],
       "notes": "A buckled hood is a strong indicator of underlying structural or radiator support damage."
     },
     {
@@ -156,6 +159,7 @@
       "refinish_hours": [2.5, 3.5],
       "panels_refinished": 1,
       "typical_total_usd": [640, 1620],
+      "supersedes": ["fender_dent_repair"],
       "notes": null
     },
     {
@@ -182,6 +186,7 @@
       "refinish_hours": [3.0, 4.5],
       "panels_refinished": 1,
       "typical_total_usd": [1080, 2900],
+      "supersedes": ["door_dent_pdr"],
       "notes": "Side-impact damage may also deploy the curtain and seat-side airbags."
     },
     {
@@ -247,6 +252,7 @@
       "refinish_hours": [0.0, 0.0],
       "panels_refinished": 0,
       "typical_total_usd": [390, 1620],
+      "supersedes": ["windshield_chip_repair"],
       "notes": "Heated, acoustic, or camera-bracket glass sits at the top of the range and forces a recalibration."
     },
     {
@@ -338,6 +344,7 @@
       "refinish_hours": [0.0, 0.0],
       "panels_refinished": 0,
       "typical_total_usd": [240, 1130],
+      "supersedes": ["alloy_wheel_curb_rash_repair"],
       "notes": "Include mount, balance, and TPMS sensor transfer."
     },
     {
@@ -429,6 +436,7 @@
       "refinish_hours": [0.0, 12.0],
       "panels_refinished": 0,
       "typical_total_usd": [900, 9500],
+      "supersedes": ["hood_dent_pdr", "door_dent_pdr", "fender_dent_repair", "roof_panel_damage", "quarter_panel_repair"],
       "notes": "Comprehensive, not collision. Severe hail with broken paint moves to conventional repair and can total older vehicles."
     },
     {
@@ -442,6 +450,7 @@
       "refinish_hours": [5.0, 14.0],
       "panels_refinished": 3,
       "typical_total_usd": [850, 3600],
+      "supersedes": ["hood_dent_pdr", "door_dent_pdr", "fender_dent_repair", "quarter_panel_repair"],
       "notes": "Comprehensive claim. A police report is customary and its absence is a mild fraud signal."
     },
     {
@@ -468,6 +477,7 @@
       "refinish_hours": [0.0, 0.0],
       "panels_refinished": 0,
       "typical_total_usd": [3200, 20000],
+      "supersedes": ["undercarriage_or_oil_pan_damage"],
       "notes": "Water above the floor pan is typically a total loss. Comprehensive coverage required; excluded on liability-only policies."
     },
     {
@@ -494,6 +504,7 @@
       "refinish_hours": [0.0, 0.0],
       "panels_refinished": 0,
       "typical_total_usd": [4000, 45000],
+      "supersedes": ["front_bumper_cover_scuff", "front_bumper_cover_replace", "rear_bumper_cover_scuff", "rear_bumper_cover_replace", "bumper_reinforcement_bar", "hood_dent_pdr", "hood_replace", "fender_dent_repair", "fender_replace", "door_dent_pdr", "door_skin_replace", "quarter_panel_repair", "rocker_panel_damage", "roof_panel_damage", "windshield_chip_repair", "windshield_replace", "side_or_rear_glass_replace", "headlight_assembly_replace", "taillight_assembly_replace", "side_mirror_replace", "grille_and_trim_replace", "alloy_wheel_curb_rash_repair", "wheel_replace", "tire_replace", "suspension_control_arm_or_knuckle", "radiator_condenser_cooling", "front_airbag_deployment", "side_curtain_airbag_deployment", "adas_sensor_recalibration", "hail_damage_multi_panel", "vandalism_key_scratch_multi_panel", "undercarriage_or_oil_pan_damage", "flood_or_water_intrusion", "structural_frame_rail_damage"],
       "notes": "Payout is actual cash value less deductible and less salvage retention, not a repair estimate. Always escalates."
     }
   ]

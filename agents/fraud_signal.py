@@ -645,11 +645,13 @@ ASSESSMENT_TOOL: dict[str, Any] = {
     ),
     "input_schema": {
         "type": "object",
+        "additionalProperties": False,
         "properties": {
             "signals": {
                 "type": "array",
                 "items": {
                     "type": "object",
+                    "additionalProperties": False,
                     "properties": {
                         "code": {
                             "type": "string",
@@ -959,8 +961,24 @@ def _assemble(
     narrative: str,
     confidence: float,
     notes: list[str],
+    *,
+    consistency_pass_ran: bool = True,
 ) -> FraudReport:
-    """Score the merged signals and build the validated report."""
+    """Score the merged signals and build the validated report.
+
+    Args:
+        claim: The claim being scored.
+        signals: The rule and model signals to merge.
+        duplicate_ids: Prior claim ids this loss resembles.
+        narrative: The model's narrative, or empty to compose one.
+        confidence: The agent's confidence in its own reading.
+        notes: Anything to append to the narrative.
+        consistency_pass_ran: False when only the deterministic rules were applied, which
+            the adjudicator turns into an escalation of its own.
+
+    Returns:
+        The validated report.
+    """
     merged = _merge(signals)
     score = min(100, sum(signal.points for signal in merged))
     threshold = get_settings().max_fraud_score
@@ -976,6 +994,7 @@ def _assemble(
         duplicate_claim_ids=list(dict.fromkeys(duplicate_ids)),
         narrative=text,
         confidence=max(0.0, min(1.0, confidence)),
+        consistency_pass_ran=consistency_pass_ran,
     )
 
 
@@ -1158,6 +1177,7 @@ def score_fraud(
             "",
             0.5,
             [*notes, f"The consistency pass was skipped: {error}."],
+            consistency_pass_ran=False,
         )
 
     assessment, failure = _assess_with_retry(
@@ -1175,6 +1195,7 @@ def score_fraud(
                 f"The consistency pass failed after {attempts} attempts ({failure}), so only "
                 "the deterministic rules were applied.",
             ],
+            consistency_pass_ran=False,
         )
 
     model_signals = [

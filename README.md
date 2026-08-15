@@ -14,8 +14,8 @@ index (`policy_store.py`), intake (`agents/intake.py`), policy verification
 its pricing layer (`repair_costs.py`), fraud signals (`agents/fraud_signal.py`), and
 adjudication (`agents/adjudicator.py`), running as a LangGraph state graph in `graph.py`
 over a SQLite claims history and review queue (`claims_history.py`), served by the FastAPI
-app in `api/`. Still to come: the Streamlit UI and the full eval harness in
-`evals/run_evals.py`.
+app in `api/`, traced by `agents/tracing.py`, and scored end to end by
+`evals/run_evals.py`. Still to come: the Streamlit UI.
 
 ## Setup
 
@@ -255,9 +255,9 @@ python evals/run_graph_demo.py --ids CP-EVAL-013
 
 Latest run: CP-EVAL-004 escalated with a fraud score of 70, firing both indicators its
 ground truth names (`§10.3.2` mechanism-versus-damage, `§10.3.1` inception proximity) plus
-the missing police report. CP-EVAL-001 also escalated where the label says approve — the
-Kaggle photographs are not in the repo, so the damage agent worked from captions, capped
-its confidence at 0.55, and the confidence floor did exactly what it is there for.
+the missing police report. CP-EVAL-001 approves, which is what its label says — it used to
+escalate, and the reason it did is written up under [Confidence
+calibration](#confidence-calibration) below.
 
 ## Claims store and the API
 
@@ -302,6 +302,127 @@ API key.
 
 ```bash
 uvicorn api.main:app --reload   # docs at http://127.0.0.1:8000/docs
+```
+
+## Eval harness
+
+`evals/run_evals.py` runs all thirty labelled claims through the whole graph and scores
+them.
+
+```bash
+python evals/run_evals.py                      # all 30, four at a time
+python evals/run_evals.py --failures           # print the reasoning behind each miss
+python evals/run_evals.py --json results.json  # every case's row, for diffing runs
+python evals/run_evals.py --ids CP-EVAL-003 --workers 1
+```
+
+Every case runs in isolation: its own in-memory claims history, seeded with only that
+case's priors, and nothing a run decides is written back. The live pipeline does the
+opposite — a decided claim joins the history and the next claim's duplicate check can see
+it — but carrying that into the eval would make a score depend on the order the cases
+happened to run in.
+
+Decision accuracy is the headline, and on its own it hides the failure that matters, so the
+table also carries **unsafe approvals**: claims auto-approved that the label says should
+have been denied or sent to a human. That is the number to read first, a non-zero value
+exits non-zero, and it has stayed at 0 through every run so far.
+
+### Confidence calibration
+
+The first full sweep scored **46.7%**, and every single one of the fifteen clean approvals
+escalated. The traces said why, and it was not a coverage problem — coverage was 90%
+correct. Three things were wrong, and the eval harness plus the JSON traces are what made
+them findable:
+
+1. **Nothing could clear the confidence floor.** `compute_confidence` took a minimum across
+   the policy, damage, and fraud agents, and two of those three reported a confidence that
+   never cleared 0.75 on any claim in the set — the damage agent sat at 0.45–0.65, the
+   fraud agent at 0.35–0.60, on clean and fraudulent claims alike, while the policy agent
+   ranged 0.30–0.98 and discriminated properly. A floor that fires on everything is not a
+   floor. Three separate causes, three separate fixes: the damage agent's report confidence
+   is now the *cost-weighted* mean of its per-line confidences, so doubt about a $300
+   taillight costs a fifth of the confidence on a $1,600 claim rather than all of it; its
+   tool schema had been telling the model to go "below 0.5 when you are working from
+   captions alone" while the system prompt told it the opposite, and now both say the same
+   thing; and the fraud agent's self-reported confidence is out of the minimum altogether,
+   because it answers "how sure am I nothing is hidden", a negative that nothing settles.
+   The fraud dimension still reaches the decision through its risk score and through a new
+   `consistency_pass_ran` flag, so a fraud pass that could not run still escalates — as a
+   stated fact rather than as a low number indistinguishable from a healthy run's.
+2. **Overlapping repair lines were billed twice.** Asked to price hail, the appraisal pass
+   returned `hail_damage_multi_panel` and then, having correctly noticed which panels were
+   dimpled, added `hood_dent_pdr` and `roof_panel_damage` on top — the roof line being a
+   *replacement* priced for rollover crush. A $1,500 hail claim came out at $7,292 and
+   escalated on a payout ceiling it had no business reaching. The cost table now records
+   what each aggregate row already includes (`supersedes`), the catalogue shows it, and
+   pricing drops the duplicates.
+3. **The tool schemas and the parsers disagreed.** Every internal model is strict, but no
+   tool schema said `additionalProperties: false`, so the fraud pass kept inventing a
+   `strength_note` field, failing validation, and burning a retry — twice in a row means a
+   degraded report and an escalation nobody asked for.
+
+After the fixes, the same thirty claims:
+
+| metric              | before    | after      |
+| ------------------- | --------- | ---------- |
+| decision accuracy   | 46.7%     | **80.0%**  |
+| coverage accuracy   | 90.0%     | 93.3%      |
+| clean approvals     | 0 / 15    | **10 / 15**|
+| payout in band      | 11 / 30   | 14 / 30    |
+| fraud precision     | 100%      | 100%       |
+| fraud recall        | 100%      | 60%        |
+| unsafe approvals    | 0         | **0**      |
+
+Denials and escalations are 5/5 and 5/5. The remaining decision misses are five clean
+approvals and CP-EVAL-028, and they are no longer confidence failures — the bottleneck has
+moved to the **size** of the estimate. Three (CP-EVAL-003, -008, -024) are held at a
+healthy 0.75–0.82 confidence and escalate only because the estimate lands past the $5,000
+ceiling, at 1.4×–2.4× the labelled band; two sit at 0.70 and 0.73, just under the floor.
+Repair-cost estimation is the open problem now, and it is noisy in both directions —
+CP-EVAL-019 comes in at a third of its band rather than double it. That work also exposed
+a duplicate-line bug, since fixed: the appraisal listed `door_dent_pdr` twice for one
+dented door and the estimate paid for both, so a repeated catalogue id is now merged onto
+a single line.
+
+**Fraud recall is the one metric that went backwards, and it is worth reading carefully.**
+Both misses trace to the same mechanical fault rather than to any change in scoring: the
+appraisal model keeps inventing fields the tool schema does not declare — `strength_note`,
+`detail_confidence`, `detail2` — or returning `signals` as a JSON string instead of a list.
+`additionalProperties: false` reduced that but has not stopped it. Each malformed answer
+costs an attempt, and the retry *re-rolls* the assessment rather than repairing it, so a
+validation failure quietly costs signal coverage: on CP-EVAL-020 the rejected first attempt
+had the better signal set, and both attempts failed, dropping the score from 66 to 28.
+
+Neither miss changed a decision. CP-EVAL-020 still escalated — on the `consistency_pass_ran`
+flag from item 1, which is exactly the case it was added for: the fraud pass failed, said
+so, and the claim went to a human instead of being settled on a score that answered a
+smaller question than the one asked. CP-EVAL-028 reached the same denial it reached before,
+on a coverage reading, where the fraud score never enters the decision at all.
+
+## Tracing
+
+Every LLM call and every graph node is traced. `agents/llm.py` funnels all five agents
+through one `call_tool`, so tracing has a single insertion point rather than five.
+
+`agents/tracing.py` writes structured JSON to `logs/<run_id>.jsonl` always, and sends the
+same spans to Langfuse when `CLAIMPILOT_TRACING=langfuse` and the credentials work. The two
+are not alternatives: the JSON log is the fallback the brief asks for *and* the local
+record the eval harness reads back to total up what a claim cost and to explain a miss.
+Langfuse degrades to JSON alone, with the reason logged, when the package is missing, the
+keys are absent or still the `.env.example` placeholders, or the auth check fails —
+tracing never takes a run down with it.
+
+Three nested spans make a trace: `trace_run` wraps a claim, `trace_node` wraps a LangGraph
+node, `trace_llm_call` wraps one forced tool call. Photographs are never written to a
+trace; a base64 image block is replaced by a note of its size.
+
+```
+generation  intake                   3742ms in=1905 out=405
+  node      intake                   5620ms
+generation  policy_verification      8599ms in=11723 out=809
+  node      policy_verification     12610ms
+...
+run         claim_run               43057ms
 ```
 
 ## Repair cost table

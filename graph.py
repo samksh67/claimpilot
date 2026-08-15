@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -56,6 +57,7 @@ from agents.fraud_signal import score_fraud
 from agents.intake import run_intake
 from agents.llm import MessagesClient
 from agents.policy_verification import verify_policy
+from agents.tracing import flush_traces, trace_node, trace_run
 from claims_history import ClaimsHistory
 from repair_costs import BASELINE_PRICING, PricingContext, RepairCostTable
 from schemas import (
@@ -257,6 +259,36 @@ def route_after_adjudication(state: ClaimState) -> str:
 # --------------------------------------------------------------------------------------
 
 
+def _traced(
+    name: str,
+    node: Callable[[ClaimState, GraphDeps], dict[str, Any]],
+    deps: GraphDeps,
+) -> Callable[[ClaimState], dict[str, Any]]:
+    """Wrap a node so its work becomes a span, and bind the run id for the calls inside it.
+
+    The binding matters: a node's model calls are traced by `call_tool`, which has no idea
+    which claim it is working on. Setting the run id here files those calls under the run
+    that made them, whether the graph was invoked or streamed.
+
+    Args:
+        name: The node name, used as the span name.
+        node: The node function.
+        deps: The services to pass it.
+
+    Returns:
+        The single-argument callable LangGraph wants.
+    """
+
+    def run(state: ClaimState) -> dict[str, Any]:
+        with trace_node(node=name, run_id=state.run_id) as span:
+            changes = node(state, deps)
+            span.record_output({"wrote": sorted(changes)})
+            return changes
+
+    run.__name__ = f"{name}_node"
+    return run
+
+
 def build_graph(deps: GraphDeps | None = None) -> CompiledStateGraph:
     """Wire the five agents into a compiled state graph.
 
@@ -270,12 +302,12 @@ def build_graph(deps: GraphDeps | None = None) -> CompiledStateGraph:
     graph: StateGraph = StateGraph(ClaimState)
 
     # `partial` would do, but a closure keeps the node signatures readable in a traceback.
-    graph.add_node(INTAKE, lambda state: intake_node(state, deps))
-    graph.add_node(POLICY, lambda state: policy_node(state, deps))
-    graph.add_node(DAMAGE, lambda state: damage_node(state, deps))
-    graph.add_node(FRAUD, lambda state: fraud_node(state, deps))
-    graph.add_node(ADJUDICATE, lambda state: adjudicate_node(state, deps))
-    graph.add_node(REVIEW_QUEUE, lambda state: review_queue_node(state, deps))
+    graph.add_node(INTAKE, _traced(INTAKE, intake_node, deps))
+    graph.add_node(POLICY, _traced(POLICY, policy_node, deps))
+    graph.add_node(DAMAGE, _traced(DAMAGE, damage_node, deps))
+    graph.add_node(FRAUD, _traced(FRAUD, fraud_node, deps))
+    graph.add_node(ADJUDICATE, _traced(ADJUDICATE, adjudicate_node, deps))
+    graph.add_node(REVIEW_QUEUE, _traced(REVIEW_QUEUE, review_queue_node, deps))
 
     graph.add_edge(START, INTAKE)
     graph.add_conditional_edges(INTAKE, route_after_intake, {POLICY: POLICY, END: END})
@@ -323,5 +355,19 @@ def run_claim(
         The final state: a decision, or the follow-up questions intake stopped on.
     """
     graph = build_graph(deps)
-    final = graph.invoke(initial_state(submission, run_id=run_id))
-    return ClaimState.model_validate(final)
+    state = initial_state(submission, run_id=run_id)
+
+    with trace_run(
+        run_id=state.run_id,
+        metadata={"policy_number": submission.policy_number},
+        input=submission.model_dump(mode="json"),
+    ) as span:
+        final = ClaimState.model_validate(graph.invoke(state))
+        span.record_output(
+            final.decision.model_dump(mode="json")
+            if final.decision is not None
+            else {"follow_up_questions": final.follow_up_questions, "errors": final.errors}
+        )
+
+    flush_traces()
+    return final

@@ -30,6 +30,23 @@ EMBEDDING_DIM = 32
 
 
 # --------------------------------------------------------------------------------------
+# Tracing
+# --------------------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _traces_go_nowhere(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the suite off disk.
+
+    Tracing defaults to JSON logs, which would have every test run scribbling into
+    `logs/`. The tracing module's own tests opt back in with an explicit backend.
+    """
+    from agents import tracing
+
+    monkeypatch.setattr(tracing, "get_tracer", tracing.NullTracer)
+
+
+# --------------------------------------------------------------------------------------
 # Eval data
 # --------------------------------------------------------------------------------------
 

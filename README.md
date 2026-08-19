@@ -15,7 +15,9 @@ its pricing layer (`repair_costs.py`), fraud signals (`agents/fraud_signal.py`),
 adjudication (`agents/adjudicator.py`), running as a LangGraph state graph in `graph.py`
 over a SQLite claims history and review queue (`claims_history.py`), served by the FastAPI
 app in `api/`, traced by `agents/tracing.py`, and scored end to end by
-`evals/run_evals.py`. Still to come: the Streamlit UI.
+`evals/run_evals.py`. The Streamlit app in `ui/` puts a submission form, a live view of the
+pipeline, and a reviewer's queue over all of it, and `Dockerfile` packages the whole thing
+for Render or Hugging Face Spaces.
 
 ## Setup
 
@@ -38,6 +40,7 @@ cp .env.example .env   # then fill in ANTHROPIC_API_KEY
 | Watch a run node-by-node | `python evals/run_graph_demo.py` |
 | Wire Kaggle photos| `python evals/wire_photos.py`       |
 | Build policy index| `python policy_store.py`            |
+| Cache the embedding model | `python scripts/prefetch_model.py` |
 | Inspect cost table| `python repair_costs.py`            |
 
 ## Layout
@@ -51,10 +54,12 @@ repair_costs.py typed access to the repair cost table + the estimate arithmetic
 claims_history.py SQLite claims history + the human review queue
 config.py       settings from .env, plus the adjudication thresholds
 api/            FastAPI app (main.py routes, models.py wire schemas)
-ui/             Streamlit app
+ui/             Streamlit app (app.py screens, services.py pipeline, render.py reports)
 data/           synthetic policies, repair cost table, seed claims
 evals/          eval dataset (30 claims w/ ground truth) + run_evals.py
 tests/
+scripts/        build-time plumbing (prefetch_model.py)
+Dockerfile      one image, two entry points (APP_MODE=ui | api)
 ```
 
 ## Synthetic policy documents
@@ -303,6 +308,145 @@ API key.
 ```bash
 uvicorn api.main:app --reload   # docs at http://127.0.0.1:8000/docs
 ```
+
+## Streamlit app
+
+```bash
+streamlit run ui/app.py   # http://localhost:8501
+```
+
+Two tabs. **Submit a claim** is the claimant's side: description, policy number, dates,
+vehicle, and photograph upload, with the eval set's thirty claims available as one-click
+pre-fills so a demonstration runs a case whose right answer is already written down. Submit
+it and the five agents fill in one at a time — each step opens as its agent finishes, with
+that agent's actual output inside it: the coverage determination with its clause quotes, the
+priced damage line items, the fraud signals with their point contributions, and finally the
+decision with its justification and citations. **Review queue** is the adjuster's side: the
+escalated claims, each showing the file the graph decided on, with approve/deny controls
+that require a note.
+
+Three decisions in it are worth stating.
+
+**The UI runs the graph in-process instead of calling `POST /claims`.** The API answers once,
+when the whole pipeline is finished, which is right for a programmatic caller and wrong for a
+screen meant to show the agents working. `graph.stream()` hands back each node's writes as
+they happen. Both front doors sit on the same graph, the same tracing, and the same SQLite
+store, so a claim escalated from the form appears in the API's review queue and the other way
+round — `ui/services.py` is the whole of the coupling, and it is about eighty lines.
+
+**A claim can be run with no photographs at all.** Captions are a first-class input: type one
+line per photograph and each caption gets a placeholder path, which is exactly how the eval
+set works and how the damage agent already degrades when an image is missing or unreadable.
+Uploads are written to `data/uploads/` because the damage agent reads photographs from the
+filesystem in every other entry point too, and growing a second in-memory path just for the
+browser would have meant two code paths to keep honest.
+
+**The pipeline strip is redrawn, not patched.** Five redraws a run is nothing, and one
+drawing function means a run reloaded from session state looks exactly like the run that was
+watched live. `services.node_ran` reconstructs which nodes ran from the final state, so
+nothing has to be kept between reruns beyond the state itself.
+
+The sidebar reports whether the deployment can actually run a claim — key present, clauses
+indexed — and states the three escalation thresholds it is enforcing, read from `config.py`
+rather than restated on screen.
+
+## Deployment
+
+`Dockerfile` builds one image with two entry points, chosen by `APP_MODE`: `ui` (the
+default) runs Streamlit, `api` runs uvicorn. The policy index is built **into the image** by
+`python policy_store.py --reset` at build time, which also bakes in Chroma's embedding model
+— so a cold container starts with the RAG index warm and never downloads a model at runtime.
+The image runs as uid 1000 and owns `/app`, which Hugging Face Spaces requires and which
+SQLite and the upload directory need in any case.
+
+The step before it, `python scripts/prefetch_model.py`, exists because of how the first build
+of this image failed. Chroma downloads all-MiniLM-L6-v2 lazily, the first time anything is
+embedded, using an `httpx.stream` with no retry budget: one slow chunk of an 80 MB archive
+raised `ReadTimeout` and took the whole ingestion — and the build — down with it. The script
+fetches the same archive to the same cache path with retries and a checksum check, so
+ingestion finds it already there. It reads the URL and digest off the installed Chroma rather
+than restating them, so a Chroma upgrade that moves the model fails loudly at build time
+instead of silently fetching the wrong thing. It is worth running locally too, for the same
+reason, before the first `python policy_store.py`.
+
+```bash
+docker build -t claimpilot .
+docker run -p 7860:7860 -e ANTHROPIC_API_KEY=sk-ant-… claimpilot            # UI
+docker run -p 8000:8000 -e PORT=8000 -e APP_MODE=api -e ANTHROPIC_API_KEY=… claimpilot
+```
+
+**Nothing secret is in the image.** `.env` is in `.dockerignore`; keys arrive as environment
+variables set by the platform.
+
+**State is ephemeral unless you attach a disk.** `data/claimpilot.db` holds the claims
+history and the review queue, and a container filesystem does not survive a redeploy or a
+free-tier sleep. For a demo that is fine — the queue refills the moment you submit a claim
+that escalates. To keep it, mount a disk and point `CLAIMPILOT_DB_PATH` at it.
+
+### Render
+
+1. Push the repo to GitHub.
+2. **New → Web Service**, connect the repo, choose **Docker** as the runtime. Render reads
+   the `Dockerfile` at the repo root; leave the build and start commands empty.
+3. Instance type: **Starter** ($7/mo) or above. The free tier's 512 MB is tight for
+   ChromaDB plus Streamlit and sleeps after fifteen minutes of inactivity.
+4. **Environment → Add Environment Variable**:
+   - `ANTHROPIC_API_KEY` — your key (mark it secret).
+   - `CLAIMPILOT_TRACING` — `json`, or `langfuse` with `LANGFUSE_PUBLIC_KEY`,
+     `LANGFUSE_SECRET_KEY`, and `LANGFUSE_HOST` alongside it.
+   - Leave `PORT` alone. Render sets it, and the container's start command expands it.
+5. **Health Check Path**: `/_stcore/health` (Streamlit's own endpoint; use `/health` if you
+   are deploying with `APP_MODE=api`).
+6. Optional, for a queue that survives redeploys: **Disks → Add Disk**, mount path `/data`
+   (**not** `/app/data` — a mount there would shadow the image's baked-in Chroma index),
+   1 GB, then set `CLAIMPILOT_DB_PATH=/data/claimpilot.db`.
+7. **Create Web Service**. The first build takes 5–10 minutes, most of it installing
+   ChromaDB and downloading the embedding model.
+8. To deploy the API as well, create a second Web Service from the same repo with
+   `APP_MODE=api` and health check path `/health`.
+
+### Hugging Face Spaces
+
+1. **New Space** → SDK **Docker** → blank template. Name it, set visibility, hardware
+   **CPU basic** is enough.
+2. Put a Space header at the very top of `README.md` before pushing. A Space reads its
+   configuration from this front matter, and the push overwrites the README the Space was
+   created with:
+
+   ```yaml
+   ---
+   title: ClaimPilot
+   emoji: 🚗
+   colorFrom: blue
+   colorTo: gray
+   sdk: docker
+   app_port: 7860
+   pinned: false
+   ---
+   ```
+
+3. Push the repo to the Space's git remote:
+
+   ```bash
+   git remote add space https://huggingface.co/spaces/<user>/<space-name>
+   git push space main
+   ```
+
+4. **Settings → Variables and secrets → New secret**: `ANTHROPIC_API_KEY`. Add
+   `CLAIMPILOT_TRACING` (and the Langfuse keys, as secrets) the same way if you want tracing.
+   Secrets are environment variables in the running container, which is exactly where
+   `config.py` looks for them.
+5. Nothing else to configure: Spaces publishes port 7860, which is this image's default, and
+   runs the container as uid 1000, which is the user the `Dockerfile` creates.
+6. The build log is under the **Logs** tab. First build is 5–10 minutes.
+
+Spaces storage is ephemeral on the free tier and the Space sleeps after 48 hours idle; the
+review queue empties with it. Persistent storage is a paid add-on — mount it and set
+`CLAIMPILOT_DB_PATH` to a path on it if the queue needs to survive.
+
+**Whichever platform**: the sidebar tells you whether it worked. A missing key or an empty
+policy index shows as a red "Not ready to run claims" with the exact thing to fix, instead of
+failing when someone submits the first claim.
 
 ## Eval harness
 

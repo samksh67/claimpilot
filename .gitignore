@@ -26,6 +26,9 @@ data/*.db
 data/*.db-journal
 logs/
 
+# Photographs uploaded through the Streamlit form
+data/uploads/
+
 # Damage photos are downloaded locally, not committed
 data/photos/*
 !data/photos/.gitkeep
